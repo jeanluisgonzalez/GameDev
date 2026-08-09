@@ -1,14 +1,24 @@
 class_name IdlePlayerState
 extends BasePlayerState
 
-## Called when we firest enter this state.
+
+
+
 func enter(player: Player) ->void:
-	pass
-
-## Called when we exist a state.
-func exit(player: Player) -> void:
-	pass
-
-## Called for every physics frame that we're in this state.
-func update(player: Player,delta: float) -> void:
-	pass
+	player.anim_tree.set("parameters/movement/transition_request", "idle")
+	
+## Called for change states
+func pre_update(player: Player) -> void:
+	var direction:= player.get_move_input()
+	#var current_speed = player.get_current_speed()
+	
+	if not player.is_on_floor():
+		#go to falling state
+		player.change_state_to(PlayerStates.FALL)
+	#elif current_speed > player.run_speed:
+		#player.change_state_to(PlayerStates.RUN)
+	elif direction.length() > 0.0:
+		player.change_state_to(PlayerStates.WALK)
+	elif Input.is_action_just_pressed("jump"):
+		player.change_state_to(PlayerStates.JUMP)
+		
