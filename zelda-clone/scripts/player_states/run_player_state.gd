@@ -7,7 +7,9 @@ func  enter(player: Player) ->void:
 	
 func pre_update(player: Player) -> void:
 	var curren_speed :=  player.get_current_speed()
-	if curren_speed == 0:
+	if not player.is_on_floor():
+		player.change_state_to(PlayerStates.FALL)
+	elif curren_speed == 0:
 		player.change_state_to(PlayerStates.IDLE)
 	elif curren_speed < player.run_speed:
 		player.change_state_to(PlayerStates.WALK)

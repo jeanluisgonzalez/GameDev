@@ -11,4 +11,4 @@ func pre_update(player: Player) -> void:
 func update(player: Player ,delta: float) -> void:
 	
 	player.velocity += player.get_gravity() * delta
-	player.move_player(delta, player.base_speed * 0.25)
+	player.move_player(delta, player.base_speed * 0.8)
