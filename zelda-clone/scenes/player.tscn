@@ -24,6 +24,11 @@ animation = &"pose_lean_right"
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_qhqgy"]
 animation = &"freehand_idle"
 
+[sub_resource type="AnimationNodeOneShot" id="AnimationNodeOneShot_dqkch"]
+fadeout_time = 0.4
+
+[sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_dqkch"]
+
 [sub_resource type="AnimationNodeAnimation" id="AnimationNodeAnimation_smehm"]
 animation = &"freehand_fall"
 
@@ -48,18 +53,14 @@ input_3/name = "fall"
 input_3/auto_advance = false
 input_3/break_loop_at_end = false
 input_3/reset = true
-input_4/name = "landing"
-input_4/auto_advance = false
-input_4/break_loop_at_end = false
-input_4/reset = true
 
 [sub_resource type="AnimationNodeAdd3" id="AnimationNodeAdd3_smehm"]
 
 [sub_resource type="AnimationNodeTimeScale" id="AnimationNodeTimeScale_qhqgy"]
 
 [sub_resource type="AnimationNodeBlendTree" id="AnimationNodeBlendTree_6dws0"]
-graph_offset = Vector2(-93.20062, -144.83199)
-nodes/output/position = Vector2(1140, 200)
+graph_offset = Vector2(-236.05731, 159.4176)
+nodes/output/position = Vector2(1260, 260)
 nodes/Animation/node = SubResource("AnimationNodeAnimation_qhqgy")
 nodes/Animation/position = Vector2(-389.1605, 33.803604)
 nodes/movement/node = SubResource("AnimationNodeTransition_tuyoq")
@@ -77,10 +78,14 @@ nodes/run_lean/position = Vector2(20, 560)
 "nodes/Animation 5/node" = SubResource("AnimationNodeAnimation_fjrip")
 "nodes/Animation 5/position" = Vector2(-360, 860)
 nodes/freehand_fall/node = SubResource("AnimationNodeAnimation_smehm")
-nodes/freehand_fall/position = Vector2(-340, 1080)
+nodes/freehand_fall/position = Vector2(200, 700)
 nodes/landing_soft/node = SubResource("AnimationNodeAnimation_ur7pv")
-nodes/landing_soft/position = Vector2(-340, 1280)
-node_connections = [&"output", 0, &"movement", &"movement", 0, &"Animation", &"movement", 1, &"walk_speed", &"movement", 2, &"run_lean", &"movement", 3, &"freehand_fall", &"movement", 4, &"landing_soft", &"walk_speed", 0, &"Animation 2", &"run_lean", 0, &"Animation 4", &"run_lean", 1, &"Animation 3", &"run_lean", 2, &"Animation 5"]
+nodes/landing_soft/position = Vector2(500, 760)
+nodes/OneShot/node = SubResource("AnimationNodeOneShot_dqkch")
+nodes/OneShot/position = Vector2(1000, 440)
+nodes/TimeScale/node = SubResource("AnimationNodeTimeScale_dqkch")
+nodes/TimeScale/position = Vector2(780, 640)
+node_connections = [&"output", 0, &"OneShot", &"movement", 0, &"Animation", &"movement", 1, &"walk_speed", &"movement", 2, &"run_lean", &"movement", 3, &"freehand_fall", &"walk_speed", 0, &"Animation 2", &"run_lean", 0, &"Animation 4", &"run_lean", 1, &"Animation 3", &"run_lean", 2, &"Animation 5", &"OneShot", 0, &"movement", &"OneShot", 1, &"TimeScale", &"TimeScale", 0, &"landing_soft"]
 
 [node name="Player" type="CharacterBody3D" unique_id=1104744420]
 floor_snap_length = 0.25
@@ -103,37 +108,37 @@ shape = SubResource("CapsuleShape3D_6dws0")
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
 
 [node name="Skeleton3D" parent="Mesh/HeroRig_export" parent_id_path=PackedInt32Array(1625733825, 1926667672) index="0" unique_id=1132824612]
-bones/0/position = Vector3(0.019305158, 1.0751817, -3.41886e-08)
+bones/0/position = Vector3(0.018559197, 1.0782377, 0.00018219487)
 bones/0/rotation = Quaternion(1, 5.056924e-15, 1.0658141e-14, 6.16095e-08)
-bones/1/rotation = Quaternion(0.7283749, -0.0008031642, 0.0010202766, 0.6851776)
-bones/2/rotation = Quaternion(-0.82188547, -0.10073395, -0.06127835, 0.55731666)
-bones/3/rotation = Quaternion(0.3864061, -0.0038695424, 0.032364115, 0.92175263)
-bones/4/rotation = Quaternion(-0.2274043, -0.0052621225, 0.08130904, 0.9703857)
-bones/5/rotation = Quaternion(-0.8134106, 0.110221505, 0.080274455, 0.56548256)
-bones/6/rotation = Quaternion(0.3644747, 0.0039071217, -0.030527238, 0.93070465)
-bones/7/rotation = Quaternion(-0.21333472, 0.008980984, -0.10578256, 0.971194)
-bones/8/rotation = Quaternion(0.9993649, 7.122986e-08, -4.6598643e-08, -0.035636067)
-bones/9/rotation = Quaternion(-0.06446277, 1.5975128e-07, 3.448467e-08, 0.9979201)
-bones/10/rotation = Quaternion(-0.7056231, -0.015415364, -0.013687257, 0.7082875)
-bones/11/rotation = Quaternion(0.8577269, 0.3286025, 0.387523, 0.07842863)
-bones/12/rotation = Quaternion(-0.7242965, 0.0048840786, -0.05797668, 0.6870295)
-bones/13/rotation = Quaternion(0.039230157, -0.4902666, -0.10844422, 0.8639094)
-bones/14/rotation = Quaternion(-0.6061423, 0.7924639, -0.006015271, 0.0675015)
-bones/15/rotation = Quaternion(-0.3296977, 0.64880145, 0.368511, 0.57840794)
-bones/16/rotation = Quaternion(-0.45820063, -0.00019867513, 0.00033594837, 0.8888488)
-bones/17/rotation = Quaternion(-0.3975372, -1.0659311e-06, -4.3703096e-07, 0.9175861)
-bones/18/rotation = Quaternion(-9.660192e-07, -0.42865062, -1.8858537e-06, 0.9034704)
-bones/19/rotation = Quaternion(0.7206885, -0.6926366, -0.013503346, -0.026083529)
-bones/20/rotation = Quaternion(0.9745562, -0.20265661, -0.08109905, 0.050927695)
-bones/21/rotation = Quaternion(-0.18544133, -0.006984896, 0.014843796, 0.98251843)
-bones/22/rotation = Quaternion(-0.009503444, 0.030081637, -0.029534917, 0.9990659)
-bones/24/rotation = Quaternion(0.6338278, 0.7608559, -0.09560801, 0.10109335)
-bones/25/rotation = Quaternion(-0.32969782, -0.64880127, -0.36851102, 0.57840806)
-bones/26/rotation = Quaternion(-0.45820084, 0.00019852015, -0.00033596336, 0.8888487)
-bones/27/rotation = Quaternion(-0.39753723, 1.144614e-06, 4.77562e-07, 0.917586)
-bones/28/rotation = Quaternion(1.2850201e-09, -0.038318776, 2.144791e-06, 0.9992656)
-bones/29/rotation = Quaternion(0.99971575, 1.6202462e-10, -1.6203694e-10, 0.023842216)
-bones/29/scale = Vector3(1, 0.9999997, 1.000001)
+bones/1/rotation = Quaternion(0.72836846, -0.0030018443, -0.0013450542, 0.68517786)
+bones/2/rotation = Quaternion(-0.8190891, -0.098468125, -0.057621464, 0.5622072)
+bones/3/rotation = Quaternion(0.3759758, -0.0038877334, 0.0314905, 0.9260861)
+bones/4/rotation = Quaternion(-0.22181153, -0.0061318814, 0.08139391, 0.97166723)
+bones/5/rotation = Quaternion(-0.8113457, 0.11223319, 0.08183171, 0.5678252)
+bones/6/rotation = Quaternion(0.35809729, 0.003917581, -0.029993085, 0.9331942)
+bones/7/rotation = Quaternion(-0.20988639, 0.009033092, -0.10560147, 0.9719643)
+bones/8/rotation = Quaternion(0.9915132, 0.00035662224, 2.289535e-05, -0.13000591)
+bones/9/rotation = Quaternion(-0.06446282, 2.8165636e-07, -6.4309567e-09, 0.9979201)
+bones/10/rotation = Quaternion(-0.77093244, -0.011127598, -0.012910199, 0.6366888)
+bones/11/rotation = Quaternion(0.9803747, 0.18509722, 0.02479772, -0.063163646)
+bones/12/rotation = Quaternion(-0.30178568, 0.0067748856, -0.024156574, 0.95304567)
+bones/13/rotation = Quaternion(-0.046348605, -0.11207499, 0.21571115, 0.9688962)
+bones/14/rotation = Quaternion(-0.43457532, 0.89500916, -0.07173615, 0.070404)
+bones/15/rotation = Quaternion(-0.1721431, 0.7210735, 0.19182459, 0.64313537)
+bones/16/rotation = Quaternion(-0.2176696, -0.0001069269, 0.00037533257, 0.9760225)
+bones/17/rotation = Quaternion(-0.18079056, -1.1645708e-06, -3.1288474e-07, 0.9835217)
+bones/18/rotation = Quaternion(-7.836044e-08, -0.027107224, -2.1151018e-06, 0.99963254)
+bones/19/rotation = Quaternion(0.7206885, -0.6926366, -0.013503372, -0.026083525)
+bones/20/rotation = Quaternion(0.9795053, -0.19929326, -0.029168436, -0.0008768585)
+bones/21/rotation = Quaternion(-0.3438857, -0.0066726548, 0.027526703, 0.9385843)
+bones/22/rotation = Quaternion(0.0015782858, 0.029648283, -0.030177284, 0.9991035)
+bones/24/rotation = Quaternion(0.4345752, 0.89500934, -0.07173601, -0.07040387)
+bones/25/rotation = Quaternion(-0.17214315, -0.7210734, -0.19182467, 0.64313555)
+bones/26/rotation = Quaternion(-0.21766965, 0.00010679192, -0.0003753288, 0.9760225)
+bones/27/rotation = Quaternion(-0.18079045, 1.1404346e-06, 2.9008703e-07, 0.98352164)
+bones/28/rotation = Quaternion(8.341858e-08, -0.038434822, 2.172184e-06, 0.9992612)
+bones/29/rotation = Quaternion(0.99971575, 1.2521448e-08, -8.319377e-08, 0.023842245)
+bones/29/scale = Vector3(1, 1.0000001, 1.0000014)
 
 [node name="AnimationPlayer" parent="Mesh" index="1" unique_id=1127269796]
 autoplay = &"freehand_idle"
@@ -142,11 +147,15 @@ autoplay = &"freehand_idle"
 root_node = NodePath("../Mesh")
 tree_root = SubResource("AnimationNodeBlendTree_6dws0")
 anim_player = NodePath("../Mesh/AnimationPlayer")
-parameters/movement/current_state = "landing"
+parameters/movement/current_state = "idle"
 parameters/movement/transition_request = ""
-parameters/movement/current_index = 4
+parameters/movement/current_index = 0
 parameters/walk_speed/scale = 1.0
 parameters/run_lean/add_amount = 0.0
+parameters/OneShot/active = false
+parameters/OneShot/internal_active = false
+parameters/OneShot/request = 0
+parameters/TimeScale/scale = 1.5
 
 [node name="footsteps" type="AudioStreamPlayer3D" parent="." unique_id=543089820]
 bus = &"SoundFX"
