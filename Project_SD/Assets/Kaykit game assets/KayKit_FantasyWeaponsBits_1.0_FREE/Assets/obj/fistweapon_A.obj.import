@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://b5qn7vj7k7nyh"
+path="res://.godot/imported/fistweapon_A.obj-89a600b96fea22c0183ea1f9c0404584.mesh"
+
+[deps]
+
+files=["res://.godot/imported/fistweapon_A.obj-89a600b96fea22c0183ea1f9c0404584.mesh"]
+
+source_file="res://Assets/Kaykit game assets/KayKit_FantasyWeaponsBits_1.0_FREE/Assets/obj/fistweapon_A.obj"
+dest_files=["res://.godot/imported/fistweapon_A.obj-89a600b96fea22c0183ea1f9c0404584.mesh", "res://.godot/imported/fistweapon_A.obj-89a600b96fea22c0183ea1f9c0404584.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

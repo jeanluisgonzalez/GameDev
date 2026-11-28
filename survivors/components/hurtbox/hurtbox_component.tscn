@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://tgtb7gxun01q"]
+
+[ext_resource type="Script" uid="uid://cy5vukkerhu6o" path="res://components/hurtbox/hurtbox_component.gd" id="1_moset"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_6dws0"]
+radius = 0.45
+height = 1.8
+
+[node name="HurtboxComponent" type="Area3D" unique_id=51575847]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_moset")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1511837716]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_6dws0")
+debug_color = Color(0, 0.87765867, 3.080368e-06, 0.41960785)

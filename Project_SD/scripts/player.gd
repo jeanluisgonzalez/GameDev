@@ -1,7 +1,7 @@
 class_name Player
 extends CharacterBody3D
 
-@onready var anim_player: AnimationPlayer = $Mesh/AnimationPlayer
+@onready var anim_player: AnimationPlayer = $Knight/AnimationPlayer
 @onready var anim_tree: AnimationTree = $AnimationTree
 var last_lean := 0.0
 

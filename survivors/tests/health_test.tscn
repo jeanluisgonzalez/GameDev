@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://dm7bwvp4irhv6"]
+
+[ext_resource type="Script" uid="uid://blv22d3rm58yd" path="res://tests/health_test.gd" id="1_c8ga0"]
+[ext_resource type="PackedScene" uid="uid://dbn1uj6re0chd" path="res://components/health/HealthComponent.tscn" id="2_8pm8v"]
+
+[node name="HealthTest" type="Node" unique_id=1772716532]
+script = ExtResource("1_c8ga0")
+
+[node name="HealthComponent" parent="." unique_id=1437041606 instance=ExtResource("2_8pm8v")]
+max_health = 20.0

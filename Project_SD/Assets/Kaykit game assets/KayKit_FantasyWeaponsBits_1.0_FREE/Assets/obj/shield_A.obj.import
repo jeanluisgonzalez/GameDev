@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://xmbwagaktgss"
+path="res://.godot/imported/shield_A.obj-5c3bdd91ac41c70f48ba81c2d01bd0fd.mesh"
+
+[deps]
+
+files=["res://.godot/imported/shield_A.obj-5c3bdd91ac41c70f48ba81c2d01bd0fd.mesh"]
+
+source_file="res://Assets/Kaykit game assets/KayKit_FantasyWeaponsBits_1.0_FREE/Assets/obj/shield_A.obj"
+dest_files=["res://.godot/imported/shield_A.obj-5c3bdd91ac41c70f48ba81c2d01bd0fd.mesh", "res://.godot/imported/shield_A.obj-5c3bdd91ac41c70f48ba81c2d01bd0fd.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

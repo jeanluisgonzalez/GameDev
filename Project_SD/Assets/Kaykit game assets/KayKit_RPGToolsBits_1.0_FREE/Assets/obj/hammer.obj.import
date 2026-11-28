@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cj26lakeghrhh"
+path="res://.godot/imported/hammer.obj-964ebac7dbc98e419c698031c7d5d14d.mesh"
+
+[deps]
+
+files=["res://.godot/imported/hammer.obj-964ebac7dbc98e419c698031c7d5d14d.mesh"]
+
+source_file="res://Assets/Kaykit game assets/KayKit_RPGToolsBits_1.0_FREE/Assets/obj/hammer.obj"
+dest_files=["res://.godot/imported/hammer.obj-964ebac7dbc98e419c698031c7d5d14d.mesh", "res://.godot/imported/hammer.obj-964ebac7dbc98e419c698031c7d5d14d.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

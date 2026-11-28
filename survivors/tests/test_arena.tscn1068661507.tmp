@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://bf60advcnadfe"]
+
+[ext_resource type="PackedScene" uid="uid://0rcdqowhccgc" path="res://actors/player/Player.tscn" id="1_7hd88"]
+[ext_resource type="Script" uid="uid://b4i8n6vj75d33" path="res://components/game_follow.gd" id="2_bwg7o"]
+[ext_resource type="PackedScene" uid="uid://d2wg5b7qpvn3x" path="res://actors/enemies/skeleton_minion/SkeletonMinion.tscn" id="3_xu0jr"]
+
+[node name="TestArena" type="Node3D" unique_id=975182384]
+
+[node name="Ground" type="CSGBox3D" parent="." unique_id=1578282755]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+use_collision = true
+collision_mask = 6
+size = Vector3(40, 0.2, 40)
+
+[node name="Player" parent="." unique_id=625278068 instance=ExtResource("1_7hd88")]
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1861720593]
+transform = Transform3D(0.8660254, 0.43301272, -0.24999999, 0, 0.49999997, 0.86602545, 0.5, -0.75, 0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="GameCamera" type="Camera3D" parent="." unique_id=341163089 node_paths=PackedStringArray("target")]
+transform = Transform3D(1, 0, 0, 0, 0.70710677, 0.70710677, 0, -0.70710677, 0.70710677, 0, 18, 18)
+current = true
+fov = 30.0
+size = 15.0
+script = ExtResource("2_bwg7o")
+target = NodePath("../Player")
+
+[node name="SkeletonMinion" parent="." unique_id=994784883 instance=ExtResource("3_xu0jr")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, -5)

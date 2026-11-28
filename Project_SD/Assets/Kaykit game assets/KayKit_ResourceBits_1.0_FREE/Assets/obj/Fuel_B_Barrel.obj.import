@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://bwk84v5xq4bip"
+path="res://.godot/imported/Fuel_B_Barrel.obj-2f4cbdb4c75f1920696366c84a79a87f.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Fuel_B_Barrel.obj-2f4cbdb4c75f1920696366c84a79a87f.mesh"]
+
+source_file="res://Assets/Kaykit game assets/KayKit_ResourceBits_1.0_FREE/Assets/obj/Fuel_B_Barrel.obj"
+dest_files=["res://.godot/imported/Fuel_B_Barrel.obj-2f4cbdb4c75f1920696366c84a79a87f.mesh", "res://.godot/imported/Fuel_B_Barrel.obj-2f4cbdb4c75f1920696366c84a79a87f.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

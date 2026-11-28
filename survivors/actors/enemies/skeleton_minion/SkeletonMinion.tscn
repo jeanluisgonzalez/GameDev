@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://d2wg5b7qpvn3x"]
+
+[ext_resource type="Script" uid="uid://brmfup6t60vnj" path="res://actors/enemies/skeleton_minion/skeleton_minion.gd" id="1_7auyo"]
+[ext_resource type="PackedScene" uid="uid://gnh50td1wwn2" path="res://assets/kaykit/skeletons/characters/Skeleton_Minion.glb" id="1_hys5b"]
+[ext_resource type="AnimationLibrary" uid="uid://cdxdlbwmaln6e" path="res://assets/kaykit/animations/rig_medium/Rig_Medium_General.glb" id="3_j48ht"]
+[ext_resource type="AnimationLibrary" uid="uid://dgcolru5ohop6" path="res://assets/kaykit/animations/rig_medium/Rig_Medium_MovementBasic.glb" id="4_ivmyh"]
+[ext_resource type="PackedScene" uid="uid://dbn1uj6re0chd" path="res://components/health/HealthComponent.tscn" id="5_ivmyh"]
+[ext_resource type="PackedScene" uid="uid://tgtb7gxun01q" path="res://components/hurtbox/hurtbox_component.tscn" id="6_x4g8k"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_6dws0"]
+radius = 0.4
+height = 1.6
+
+[node name="SkeletonMinion" type="CharacterBody3D" unique_id=994784883]
+collision_layer = 4
+collision_mask = 7
+script = ExtResource("1_7auyo")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1073773158]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("CapsuleShape3D_6dws0")
+
+[node name="Visuals" type="Node3D" parent="." unique_id=1869612007]
+
+[node name="Skeleton_Minion" parent="Visuals" unique_id=696042926 instance=ExtResource("1_hys5b")]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visuals" unique_id=1541002344]
+root_node = NodePath("../Skeleton_Minion")
+libraries/Rig_Medium_General = ExtResource("3_j48ht")
+libraries/Rig_Medium_MovementBasic = ExtResource("4_ivmyh")
+
+[node name="HealthComponent" parent="." unique_id=1437041606 instance=ExtResource("5_ivmyh")]
+max_health = 20.0
+
+[node name="HurtboxComponent" parent="." unique_id=51575847 node_paths=PackedStringArray("health_component") instance=ExtResource("6_x4g8k")]
+collision_layer = 16
+health_component = NodePath("../HealthComponent")

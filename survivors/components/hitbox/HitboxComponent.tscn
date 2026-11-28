@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://bpjb0x2l2vnv8"]
+
+[ext_resource type="Script" uid="uid://daourn5gy4ih3" path="res://components/hitbox/hitbox_component.gd" id="1_dvw3t"]
+
+[node name="HitboxComponent" type="Area3D" unique_id=1269189048]
+collision_layer = 0
+collision_mask = 0
+monitorable = false
+script = ExtResource("1_dvw3t")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2064592485]
+debug_color = Color(1, 0, 0, 0.41960785)

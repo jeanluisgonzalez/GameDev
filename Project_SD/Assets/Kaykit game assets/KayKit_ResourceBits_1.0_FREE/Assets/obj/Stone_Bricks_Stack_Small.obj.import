@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://b7arbv1d1txn3"
+path="res://.godot/imported/Stone_Bricks_Stack_Small.obj-98d1dc681b9d2b5104b5bbad8969f347.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Stone_Bricks_Stack_Small.obj-98d1dc681b9d2b5104b5bbad8969f347.mesh"]
+
+source_file="res://Assets/Kaykit game assets/KayKit_ResourceBits_1.0_FREE/Assets/obj/Stone_Bricks_Stack_Small.obj"
+dest_files=["res://.godot/imported/Stone_Bricks_Stack_Small.obj-98d1dc681b9d2b5104b5bbad8969f347.mesh", "res://.godot/imported/Stone_Bricks_Stack_Small.obj-98d1dc681b9d2b5104b5bbad8969f347.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

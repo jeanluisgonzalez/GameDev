@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://baxeke40wibd8"
+path="res://.godot/imported/Pallet_Wood_Covered_A.obj-edaa5390b2cbf2da71354f62469f0cfc.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Pallet_Wood_Covered_A.obj-edaa5390b2cbf2da71354f62469f0cfc.mesh"]
+
+source_file="res://Assets/Kaykit game assets/KayKit_ResourceBits_1.0_FREE/Assets/obj/Pallet_Wood_Covered_A.obj"
+dest_files=["res://.godot/imported/Pallet_Wood_Covered_A.obj-edaa5390b2cbf2da71354f62469f0cfc.mesh", "res://.godot/imported/Pallet_Wood_Covered_A.obj-edaa5390b2cbf2da71354f62469f0cfc.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

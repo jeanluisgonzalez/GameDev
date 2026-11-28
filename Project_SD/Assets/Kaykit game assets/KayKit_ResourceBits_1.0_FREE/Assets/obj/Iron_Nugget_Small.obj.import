@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cw7kguvpl87xk"
+path="res://.godot/imported/Iron_Nugget_Small.obj-dc8059831584a1ed5bf3a2c5469d81f1.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Iron_Nugget_Small.obj-dc8059831584a1ed5bf3a2c5469d81f1.mesh"]
+
+source_file="res://Assets/Kaykit game assets/KayKit_ResourceBits_1.0_FREE/Assets/obj/Iron_Nugget_Small.obj"
+dest_files=["res://.godot/imported/Iron_Nugget_Small.obj-dc8059831584a1ed5bf3a2c5469d81f1.mesh", "res://.godot/imported/Iron_Nugget_Small.obj-dc8059831584a1ed5bf3a2c5469d81f1.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

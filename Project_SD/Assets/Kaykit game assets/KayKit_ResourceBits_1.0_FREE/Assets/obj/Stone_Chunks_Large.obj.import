@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://i7lx15aws6t2"
+path="res://.godot/imported/Stone_Chunks_Large.obj-28e8bd1adfd0e144d377e354da3e6663.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Stone_Chunks_Large.obj-28e8bd1adfd0e144d377e354da3e6663.mesh"]
+
+source_file="res://Assets/Kaykit game assets/KayKit_ResourceBits_1.0_FREE/Assets/obj/Stone_Chunks_Large.obj"
+dest_files=["res://.godot/imported/Stone_Chunks_Large.obj-28e8bd1adfd0e144d377e354da3e6663.mesh", "res://.godot/imported/Stone_Chunks_Large.obj-28e8bd1adfd0e144d377e354da3e6663.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

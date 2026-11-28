@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://xw38qe1g8nf1"
+path="res://.godot/imported/Textiles_C.obj-03241fcf73d884e45709fa7cffb2b255.mesh"
+
+[deps]
+
+files=["res://.godot/imported/Textiles_C.obj-03241fcf73d884e45709fa7cffb2b255.mesh"]
+
+source_file="res://Assets/Kaykit game assets/KayKit_ResourceBits_1.0_FREE/Assets/obj/Textiles_C.obj"
+dest_files=["res://.godot/imported/Textiles_C.obj-03241fcf73d884e45709fa7cffb2b255.mesh", "res://.godot/imported/Textiles_C.obj-03241fcf73d884e45709fa7cffb2b255.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

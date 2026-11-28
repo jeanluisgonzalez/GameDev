@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://5eub7y023lr7"]
+
+[ext_resource type="PackedScene" uid="uid://b0oqtdf622op7" path="res://assets/kaykit/fantasy_weapons/sword_B.gltf" id="1_n3mqv"]
+
+[node name="Sword" type="Node3D" unique_id=2047701609]
+
+[node name="Visuals" type="Node3D" parent="." unique_id=1428141315]
+
+[node name="sword_B2" parent="Visuals" unique_id=652128849 instance=ExtResource("1_n3mqv")]

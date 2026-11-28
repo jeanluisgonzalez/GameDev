@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cs4hyvxq03xdp"
+path="res://.godot/imported/dagger_B.obj-f844d8251d1a398ec80e6dde75af053d.mesh"
+
+[deps]
+
+files=["res://.godot/imported/dagger_B.obj-f844d8251d1a398ec80e6dde75af053d.mesh"]
+
+source_file="res://Assets/Kaykit game assets/KayKit_FantasyWeaponsBits_1.0_FREE/Assets/obj/dagger_B.obj"
+dest_files=["res://.godot/imported/dagger_B.obj-f844d8251d1a398ec80e6dde75af053d.mesh", "res://.godot/imported/dagger_B.obj-f844d8251d1a398ec80e6dde75af053d.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
