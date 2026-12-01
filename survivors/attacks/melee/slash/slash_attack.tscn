@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://c2ywsf3li7vgh"]
+
+[ext_resource type="Script" uid="uid://rmx1qr8a2uca" path="res://attacks/melee/slash/slash_attack.gd" id="1_e7bas"]
+[ext_resource type="PackedScene" uid="uid://bpjb0x2l2vnv8" path="res://components/hitbox/HitboxComponent.tscn" id="2_e338o"]
+[ext_resource type="Shader" uid="uid://u3e24xsh4wia" path="res://attacks/melee/slash/slash.gdshader" id="2_qkmsx"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jnuck"]
+render_priority = 0
+shader = ExtResource("2_qkmsx")
+shader_parameter/slash_color = Color(0.8862745, 0.9098039, 0.9411765, 1)
+shader_parameter/arc_degrees = 140.0
+shader_parameter/edge_softness = 0.4
+shader_parameter/emission_strength = 0.5
+shader_parameter/opacity = 1.0
+
+[sub_resource type="TorusMesh" id="TorusMesh_6dws0"]
+inner_radius = 1.4
+outer_radius = 1.8
+ring_segments = 16
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_6dws0"]
+size = Vector3(2.5, 1.8, 1.5)
+
+[node name="SlashAttack" type="Node3D" unique_id=1706040388]
+script = ExtResource("1_e7bas")
+
+[node name="Visuals" type="Node3D" parent="." unique_id=504933776]
+
+[node name="SlashMesh" type="MeshInstance3D" parent="Visuals" unique_id=945422367]
+transform = Transform3D(1, 0, 0, 0, 0.15, 0, 0, 0, 1, 0, 0.9, 0)
+material_override = SubResource("ShaderMaterial_jnuck")
+mesh = SubResource("TorusMesh_6dws0")
+
+[node name="Lifetime" type="Timer" parent="." unique_id=223478425]
+wait_time = 0.2
+one_shot = true
+
+[node name="HitboxComponent" parent="." unique_id=1269189048 instance=ExtResource("2_e338o")]
+collision_layer = 32
+collision_mask = 16
+damage = 10.0
+hit_once_per_target = true
+
+[node name="CollisionShape3D" parent="HitboxComponent" index="0" unique_id=2064592485]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 1.25)
+shape = SubResource("BoxShape3D_6dws0")
+
+[editable path="HitboxComponent"]
