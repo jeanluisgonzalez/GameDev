@@ -2,7 +2,7 @@
 
 ## Current foundation
 
-Godot 4.7.2, GDScript, Forward+, and Jolt on Windows. The project uses component-based scene composition. The manual combat scene wires a player, follow camera, skeleton, and a run-owned `Attacks` container. Health, hitbox, and hurtbox are reusable. Enemy cleanup still waits for animation. The [roadmap](ROADMAP.md) tracks that work.
+Godot 4.7.2, GDScript, Forward+, and Jolt on Windows. The project uses component-based scene composition. The manual combat scene wires a player, follow camera, skeleton, and a run-owned `Attacks` container. Health, hitbox, and hurtbox are reusable. The manual scenes use native Godot meshes, materials, and shaders for presentation.
 
 ## Target ownership
 
@@ -22,6 +22,8 @@ Each combat actor has one HealthComponent, and each damageable combat actor has 
 The player maintains gameplay facing and supplies a world origin and direction. The sword owns damage and cooldown. The slash uses the inverse of the attack container's world transform to set its local pose before entering the tree, then travels along the captured world direction for its configured physics lifetime. The container owns spawned attacks through scene parentage. Run teardown frees the container and any remaining attacks. Keep the container stationary during a run so independent attacks stay in world space.
 
 The slash scene exposes travel speed, duration, arc angle, inner and outer radii, and hit height. Keep the outer radius greater than the inner radius. Convex segments approximate the curved area under one HitboxComponent, so they share single-hit history. The slash effect uses the same radii and arc angle and moves with the hitbox under the slash root. The held sword model and slash effect have no role in damage or cleanup.
+
+Actor scenes attach replaceable presentation children. Scene-local signals let those children follow gameplay facing and respond to enemy death. Presentation reads motion for idle and stride animation. Enemy death stops pursuit, defers collision and hurtbox shutdown, and frees the actor on a 0.45-second gameplay timer. The presentation collapse has its own duration. Arena lighting and meshes are separate from the ground collision. The existing KayKit files remain available for reference.
 
 ## Verification
 

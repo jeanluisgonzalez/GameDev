@@ -29,6 +29,8 @@ func _initialize() -> void:
 		_test_attack_without_visuals,
 		_test_combat_scene_input,
 		_test_slash_wave,
+		_test_presentation_parity,
+		_test_death_with_paused_presentation,
 	]
 	for test_case in cases:
 		_fixture = Node3D.new()
@@ -383,4 +385,100 @@ func _test_slash_wave() -> bool:
 	_expect(final_positions.size() == 1
 		and final_positions[0].is_equal_approx(Vector3.BACK * max_travel),
 		"final position matches the configured lifetime and travel speed")
+	return true
+
+
+func _test_presentation_parity() -> bool:
+	var native := await _run_presentation_case(false)
+	var empty := await _run_presentation_case(true)
+	_expect(not native.is_empty() and not empty.is_empty(),
+		"both presentation variants complete a lethal sword attack")
+	if native.is_empty() or empty.is_empty():
+		return true
+	_expect(native[0] == empty[0] and native[1] == empty[1],
+		"controlled movement and pursuit agree with and without visuals")
+	_expect(native[2] == empty[2] and native[3] == empty[3],
+		"attack pose and physics ticks to lethal damage agree with and without visuals")
+	return true
+
+
+func _run_presentation_case(strip_visuals: bool) -> Array:
+	var combat := COMBAT_SCENE.instantiate() as Node3D
+	var player := combat.get_node("Player") as PlayerController
+	var enemy := combat.get_node("SkeletonMinion") as CharacterBody3D
+	var attacks := combat.get_node("Attacks") as Node3D
+	var health := enemy.get_node("HealthComponent") as HealthComponent
+	var movement_shape := enemy.get_node("CollisionShape3D") as CollisionShape3D
+	var hurtbox := enemy.get_node("HurtboxComponent") as HurtboxComponent
+	if strip_visuals:
+		player.get_node("Visuals").free()
+		enemy.get_node("Visuals").free()
+		combat.get_node("ArenaVisuals").free()
+	enemy.position = Vector3(3.0, 0.0, 0.0)
+	_fixture.add_child(combat)
+	await _settle_overlaps()
+
+	var floor_hit := player.move_and_collide(Vector3.DOWN * 0.5, true)
+	_expect(floor_hit != null and floor_hit.get_collider() == combat.get_node("Ground"),
+		"ground collision is available with visual removal set to %s" % strip_visuals)
+	var enemy_before_input := enemy.position
+	Input.action_press(&"move_right")
+	# Sample before the same numbered physics callback in each variant.
+	for tick in range(12):
+		await physics_frame
+	Input.action_release(&"move_right")
+	var player_position := player.position
+	var enemy_position := enemy.position
+	_expect(player_position.x > 0.5 and enemy_position.x < enemy_before_input.x,
+		"player moves and enemy pursues with visual removal set to %s" % strip_visuals)
+	player.sword.damage = 20.0
+	player.attack_with_sword(attacks)
+	if attacks.get_child_count() != 1:
+		combat.queue_free()
+		await process_frame
+		return []
+	var slash := attacks.get_child(0) as SlashAttack
+	var attack_pose := slash.global_transform
+	_expect(attack_pose.basis.z.dot(Vector3.RIGHT) > 0.9,
+		"attack follows gameplay facing with visual removal set to %s" % strip_visuals)
+	if strip_visuals:
+		slash.get_node("Visuals").free()
+
+	var lethal_tick := -1
+	for tick in range(16):
+		await physics_frame
+		if health.is_dead():
+			lethal_tick = tick
+			break
+	if lethal_tick < 0:
+		combat.queue_free()
+		await process_frame
+		return []
+	await process_frame
+	_expect(health.current_health == 0.0 and enemy.velocity.is_zero_approx()
+		and not enemy.is_physics_processing() and movement_shape.disabled and not hurtbox.monitorable,
+		"lethal hit disables enemy movement and damage detection with visual removal set to %s"
+		% strip_visuals)
+	await create_timer(0.60).timeout
+	_expect(not is_instance_valid(enemy),
+		"death frees the enemy within the cleanup bound with visual removal set to %s" % strip_visuals)
+	combat.queue_free()
+	await process_frame
+	return [player_position, enemy_position, attack_pose, lethal_tick]
+
+
+func _test_death_with_paused_presentation() -> bool:
+	var combat := COMBAT_SCENE.instantiate() as Node3D
+	_fixture.add_child(combat)
+	var enemy := combat.get_node("SkeletonMinion") as CharacterBody3D
+	var visual := enemy.get_node("Visuals") as Node3D
+	var model := visual.get_node("Model") as Node3D
+	visual.process_mode = Node.PROCESS_MODE_DISABLED
+	var health := enemy.get_node("HealthComponent") as HealthComponent
+	health.take_damage(health.max_health)
+	await create_timer(0.18).timeout
+	_expect(is_instance_valid(enemy) and is_zero_approx(model.rotation.x),
+		"paused presentation stays in its initial pose during the cleanup delay")
+	await create_timer(0.42).timeout
+	_expect(not is_instance_valid(enemy), "enemy cleanup completes while the death tween is paused")
 	return true

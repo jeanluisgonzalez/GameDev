@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://presentation/arena/flagstones.gdshader" id="1_stone"]
+
+[sub_resource type="ShaderMaterial" id="FloorMaterial"]
+shader = ExtResource("1_stone")
+
+[sub_resource type="PlaneMesh" id="FloorMesh"]
+material = SubResource("FloorMaterial")
+size = Vector2(40, 40)
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 1
+background_color = Color(0.047, 0.063, 0.10, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.51, 0.63, 0.79, 1)
+ambient_light_energy = 0.65
+
+[sub_resource type="StandardMaterial3D" id="Basalt"]
+albedo_color = Color(0.19, 0.23, 0.30, 1)
+roughness = 0.95
+
+[sub_resource type="CylinderMesh" id="ObeliskMesh"]
+material = SubResource("Basalt")
+top_radius = 0.18
+bottom_radius = 0.43
+height = 1.8
+radial_segments = 4
+
+[sub_resource type="StandardMaterial3D" id="InlayMaterial"]
+albedo_color = Color(0.30, 0.28, 0.22, 1)
+roughness = 0.92
+
+[sub_resource type="TorusMesh" id="InlayMesh"]
+material = SubResource("InlayMaterial")
+inner_radius = 3.15
+outer_radius = 3.25
+ring_segments = 8
+
+[node name="ArenaVisuals" type="Node3D"]
+
+[node name="Atmosphere" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="Moonlight" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.94, -0.62, 0)
+light_color = Color(0.78, 0.87, 1, 1)
+light_energy = 0.95
+shadow_enabled = true
+
+[node name="WarmFill" type="OmniLight3D" parent="."]
+position = Vector3(3.8, 3.1, -3.5)
+light_color = Color(1, 0.64, 0.36, 1)
+light_energy = 1.35
+omni_range = 11.0
+
+[node name="Flagstones" type="MeshInstance3D" parent="."]
+mesh = SubResource("FloorMesh")
+
+[node name="CeremonialInlay" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.012, 0)
+scale = Vector3(1, 0.16, 1)
+mesh = SubResource("InlayMesh")
+
+[node name="MarkerWest" type="MeshInstance3D" parent="."]
+position = Vector3(-5.8, 0.65, -3.8)
+rotation = Vector3(0.0, 0.4, -0.18)
+scale = Vector3(1.15, 0.74, 1.15)
+mesh = SubResource("ObeliskMesh")
+
+[node name="MarkerEast" type="MeshInstance3D" parent="."]
+position = Vector3(5.8, 0.85, -3.8)
+rotation = Vector3(0.12, 0.46, 0)
+mesh = SubResource("ObeliskMesh")
+
+[node name="MarkerNorth" type="MeshInstance3D" parent="."]
+position = Vector3(0.0, 0.74, -6.2)
+rotation = Vector3(0.13, -0.24, 0.10)
+scale = Vector3(1.35, 0.85, 1.35)
+mesh = SubResource("ObeliskMesh")

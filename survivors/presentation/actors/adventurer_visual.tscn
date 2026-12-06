@@ -1,0 +1,113 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://presentation/actors/actor_visuals.gd" id="1_visuals"]
+[ext_resource type="PackedScene" path="res://presentation/weapons/sword_visual.tscn" id="2_sword"]
+
+[sub_resource type="StandardMaterial3D" id="Cloak"]
+albedo_color = Color(0.10, 0.41, 0.42, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Hood"]
+albedo_color = Color(0.17, 0.57, 0.55, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Cloth"]
+albedo_color = Color(0.13, 0.20, 0.28, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Face"]
+albedo_color = Color(0.80, 0.56, 0.37, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Trim"]
+albedo_color = Color(0.91, 0.60, 0.24, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="Box"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="SphereMesh" id="Facet"]
+radius = 0.5
+height = 1.0
+radial_segments = 8
+rings = 4
+
+[sub_resource type="CylinderMesh" id="Mantle"]
+top_radius = 0.32
+bottom_radius = 0.39
+height = 0.83
+radial_segments = 6
+rings = 0
+
+[node name="AdventurerVisual" type="Node3D"]
+script = ExtResource("1_visuals")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Tunic" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.81, 0.02)
+scale = Vector3(0.50, 0.61, 0.35)
+material_override = SubResource("Cloth")
+mesh = SubResource("Box")
+
+[node name="Cloak" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.75, -0.11)
+rotation = Vector3(-0.10, 0, 0)
+scale = Vector3(1, 1, 0.70)
+material_override = SubResource("Cloak")
+mesh = SubResource("Mantle")
+
+[node name="Mantle" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 1.10, -0.018)
+scale = Vector3(0.81, 0.26, 0.50)
+material_override = SubResource("Hood")
+mesh = SubResource("Facet")
+
+[node name="Hood" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 1.40, -0.015)
+scale = Vector3(0.47, 0.54, 0.49)
+material_override = SubResource("Hood")
+mesh = SubResource("Facet")
+
+[node name="Face" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 1.36, 0.184)
+scale = Vector3(0.23, 0.26, 0.12)
+material_override = SubResource("Face")
+mesh = SubResource("Facet")
+
+[node name="Clasp" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 1.065, 0.246)
+rotation = Vector3(0, 0, 0.7854)
+scale = Vector3(0.12, 0.105, 0.055)
+material_override = SubResource("Trim")
+mesh = SubResource("Box")
+
+[node name="LeftArm" type="MeshInstance3D" parent="Model"]
+position = Vector3(-0.33, 0.85, 0.032)
+rotation = Vector3(0, 0, -0.20)
+scale = Vector3(0.17, 0.45, 0.16)
+material_override = SubResource("Cloth")
+mesh = SubResource("Box")
+
+[node name="RightArm" type="MeshInstance3D" parent="Model"]
+position = Vector3(0.33, 0.85, 0.065)
+rotation = Vector3(-0.21, 0, 0.19)
+scale = Vector3(0.17, 0.43, 0.17)
+material_override = SubResource("Cloak")
+mesh = SubResource("Box")
+
+[node name="LeftBoot" type="MeshInstance3D" parent="Model"]
+position = Vector3(-0.16, 0.20, 0.06)
+scale = Vector3(0.22, 0.40, 0.28)
+material_override = SubResource("Cloth")
+mesh = SubResource("Box")
+
+[node name="RightBoot" type="MeshInstance3D" parent="Model"]
+position = Vector3(0.16, 0.20, 0.06)
+scale = Vector3(0.22, 0.40, 0.28)
+material_override = SubResource("Cloth")
+mesh = SubResource("Box")
+
+[node name="HeldSword" parent="Model" instance=ExtResource("2_sword")]
+position = Vector3(0.41, 0.65, 0.31)
+rotation = Vector3(0.48, -0.26, -0.76)

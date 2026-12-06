@@ -1,0 +1,125 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://presentation/actors/actor_visuals.gd" id="1_visuals"]
+
+[sub_resource type="StandardMaterial3D" id="Bone"]
+albedo_color = Color(0.83, 0.79, 0.61, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Joint"]
+albedo_color = Color(0.52, 0.47, 0.34, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Socket"]
+albedo_color = Color(0.095, 0.057, 0.074, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="Box"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="SphereMesh" id="Facet"]
+radius = 0.5
+height = 1.0
+radial_segments = 8
+rings = 4
+
+[node name="SkeletonVisual" type="Node3D"]
+script = ExtResource("1_visuals")
+
+[node name="Model" type="Node3D" parent="."]
+
+[node name="Skull" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 1.46, 0.03)
+scale = Vector3(0.47, 0.44, 0.43)
+material_override = SubResource("Bone")
+mesh = SubResource("Facet")
+
+[node name="Jaw" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 1.29, 0.12)
+scale = Vector3(0.27, 0.14, 0.27)
+material_override = SubResource("Joint")
+mesh = SubResource("Box")
+
+[node name="EyeLeft" type="MeshInstance3D" parent="Model"]
+position = Vector3(-0.103, 1.47, 0.205)
+rotation = Vector3(0, -0.2, 0.1)
+scale = Vector3(0.105, 0.088, 0.072)
+material_override = SubResource("Socket")
+mesh = SubResource("Box")
+
+[node name="EyeRight" type="MeshInstance3D" parent="Model"]
+position = Vector3(0.103, 1.47, 0.205)
+rotation = Vector3(0, 0.2, -0.1)
+scale = Vector3(0.105, 0.088, 0.072)
+material_override = SubResource("Socket")
+mesh = SubResource("Box")
+
+[node name="Spine" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.86, -0.045)
+scale = Vector3(0.13, 0.58, 0.13)
+material_override = SubResource("Joint")
+mesh = SubResource("Box")
+
+[node name="UpperRibs" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 1.06, 0.025)
+scale = Vector3(0.61, 0.115, 0.31)
+material_override = SubResource("Bone")
+mesh = SubResource("Facet")
+
+[node name="MiddleRibs" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.92, 0.028)
+scale = Vector3(0.55, 0.095, 0.28)
+material_override = SubResource("Bone")
+mesh = SubResource("Facet")
+
+[node name="LowerRibs" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.79, 0.028)
+scale = Vector3(0.43, 0.085, 0.22)
+material_override = SubResource("Bone")
+mesh = SubResource("Facet")
+
+[node name="Pelvis" type="MeshInstance3D" parent="Model"]
+position = Vector3(0, 0.60, 0.0)
+scale = Vector3(0.42, 0.21, 0.23)
+material_override = SubResource("Joint")
+mesh = SubResource("Facet")
+
+[node name="LeftArm" type="MeshInstance3D" parent="Model"]
+position = Vector3(-0.36, 0.87, 0.055)
+rotation = Vector3(-0.36, 0, -0.23)
+scale = Vector3(0.105, 0.49, 0.12)
+material_override = SubResource("Bone")
+mesh = SubResource("Box")
+
+[node name="RightArm" type="MeshInstance3D" parent="Model"]
+position = Vector3(0.36, 0.87, 0.055)
+rotation = Vector3(-0.36, 0, 0.23)
+scale = Vector3(0.105, 0.49, 0.12)
+material_override = SubResource("Bone")
+mesh = SubResource("Box")
+
+[node name="LeftLeg" type="MeshInstance3D" parent="Model"]
+position = Vector3(-0.15, 0.32, 0.01)
+rotation = Vector3(0, 0, -0.12)
+scale = Vector3(0.12, 0.53, 0.12)
+material_override = SubResource("Bone")
+mesh = SubResource("Box")
+
+[node name="RightLeg" type="MeshInstance3D" parent="Model"]
+position = Vector3(0.15, 0.32, 0.01)
+rotation = Vector3(0, 0, 0.12)
+scale = Vector3(0.12, 0.53, 0.12)
+material_override = SubResource("Bone")
+mesh = SubResource("Box")
+
+[node name="LeftFoot" type="MeshInstance3D" parent="Model"]
+position = Vector3(-0.18, 0.055, 0.062)
+scale = Vector3(0.16, 0.11, 0.21)
+material_override = SubResource("Joint")
+mesh = SubResource("Box")
+
+[node name="RightFoot" type="MeshInstance3D" parent="Model"]
+position = Vector3(0.18, 0.055, 0.062)
+scale = Vector3(0.16, 0.11, 0.21)
+material_override = SubResource("Joint")
+mesh = SubResource("Box")

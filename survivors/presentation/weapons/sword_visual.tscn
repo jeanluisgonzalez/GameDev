@@ -1,0 +1,52 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Steel"]
+albedo_color = Color(0.62, 0.79, 0.85, 1)
+roughness = 0.88
+metallic = 0.28
+
+[sub_resource type="StandardMaterial3D" id="Bronze"]
+albedo_color = Color(0.73, 0.43, 0.19, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="Leather"]
+albedo_color = Color(0.20, 0.11, 0.10, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="Box"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="PrismMesh" id="Point"]
+size = Vector3(1, 1, 1)
+
+[node name="SwordVisual" type="Node3D"]
+
+[node name="Blade" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.37, 0)
+scale = Vector3(0.16, 0.61, 0.045)
+material_override = SubResource("Steel")
+mesh = SubResource("Box")
+
+[node name="Tip" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.735, 0)
+scale = Vector3(0.16, 0.12, 0.045)
+material_override = SubResource("Steel")
+mesh = SubResource("Point")
+
+[node name="Guard" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.06, 0)
+scale = Vector3(0.32, 0.075, 0.09)
+material_override = SubResource("Bronze")
+mesh = SubResource("Box")
+
+[node name="Grip" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.05, 0)
+scale = Vector3(0.075, 0.16, 0.07)
+material_override = SubResource("Leather")
+mesh = SubResource("Box")
+
+[node name="Pommel" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.15, 0)
+scale = Vector3(0.11, 0.055, 0.09)
+material_override = SubResource("Bronze")
+mesh = SubResource("Box")

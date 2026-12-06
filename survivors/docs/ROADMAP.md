@@ -21,9 +21,9 @@ P0 is prerequisite work. P1 belongs in the prototype. P2 follows gameplay valida
 |---|---|---|
 | TD-001 | P0 | Closed in WP-01. Both hitbox policies apply damage and are covered by regression tests. |
 | TD-002 | P0 | Closed in WP-02. Regression tests verify placement and travel under identity and transformed attack parents, independent attack lifetime, and teardown. |
-| TD-003 | P0 | WP-02 separates weapon execution from the held model, visual facing, and slash effect. Broader optional presentation and enemy cleanup remain in WP-03. |
-| TD-004 | P0 | Enemy cleanup waits on animation. Bound lifecycle and verify cleanup with missing or non-finishing presentation in WP-03. |
-| TD-005 | P0 | WP-01 added executable health, hit-policy, and sword damage checks. WP-02 adds placement, ownership, expiration, and teardown checks. Enemy cleanup and broader presentation parity remain in WP-03. |
+| TD-003 | P0 | Addressed in WP-02–03. Native presentation scenes subscribe to local gameplay state. Movement and combat are covered with presentation removed. |
+| TD-004 | P0 | Addressed in WP-03. A gameplay timer bounds enemy cleanup with native, absent, or paused presentation. |
+| TD-005 | P0 | Addressed in WP-01–03. Executable checks cover health, hit policy, sword damage, attack placement and teardown, enemy cleanup, and native/empty presentation parity. |
 | TD-006 | P1 | Combat tuning and mutable stats have ambiguous ownership. Establish definition and instance boundaries in WP-05 and verify upgrade isolation. |
 | TD-007 | P1 | The WP-02 slash visual and collision arc share dimensions and move together. Recheck visible coverage at gameplay camera distance after range changes. |
 | TD-008 | P1 | Single-enemy scenes provide no representative performance baseline. Measure controlled workloads and cleanup in WP-06. Scaling risks remain unmeasured. |
