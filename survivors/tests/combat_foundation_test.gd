@@ -4,6 +4,8 @@ const HEALTH_SCENE := preload("res://components/health/HealthComponent.tscn")
 const HURTBOX_SCENE := preload("res://components/hurtbox/hurtbox_component.tscn")
 const HITBOX_SCENE := preload("res://components/hitbox/HitboxComponent.tscn")
 const SWORD_SCENE := preload("res://weapons/melee/Sword.tscn")
+const PLAYER_SCENE := preload("res://actors/player/Player.tscn")
+const COMBAT_SCENE := preload("res://tests/combat_test.tscn")
 const ENEMY_HURTBOX_LAYER := 1 << 4
 const PLAYER_HURTBOX_LAYER := 1 << 3
 const OUTSIDE := Vector3(8.0, 0.0, 0.0)
@@ -22,14 +24,16 @@ func _initialize() -> void:
 		_test_repeat_hit,
 		_test_collision_filtering,
 		_test_sword,
+		_test_transformed_attack_parent,
+		_test_attack_owner_teardown,
+		_test_attack_without_visuals,
+		_test_combat_scene_input,
 	]
 	for test_case in cases:
 		_fixture = Node3D.new()
 		root.add_child(_fixture)
-		current_scene = _fixture
 		if await test_case.call() != true:
 			_expect(false, "%s completed" % test_case.get_method())
-		current_scene = null
 		_fixture.queue_free()
 		await process_frame
 	print("Combat foundation: %d passed, %d failed" % [_passed, _failed])
@@ -228,16 +232,99 @@ func _test_sword() -> bool:
 	_add_hurtbox(surviving, Vector3(-0.6, 0.0, 1.25), ENEMY_HURTBOX_LAYER)
 	_add_hurtbox(lethal, Vector3(0.6, 0.0, 1.25), ENEMY_HURTBOX_LAYER)
 	await _settle_overlaps()
-	sword.attack(Vector3.ZERO, Vector3.BACK)
-	var slash: SlashAttack
-	for child in _fixture.get_children():
-		if child is SlashAttack:
-			slash = child
-			break
-	_expect(is_instance_valid(slash), "Sword.attack spawns a real slash in the current scene")
+	var slash := sword.attack(_fixture, Vector3.ZERO, Vector3.BACK)
+	_expect(slash != null and slash.get_parent() == _fixture,
+		"Sword.attack works without a current scene and uses its explicit parent")
+	_expect(slash != null and slash.global_transform.is_equal_approx(Transform3D.IDENTITY),
+		"identity attack parent preserves the requested world pose")
 	_expect(surviving.current_health == 20.0 and lethal.current_health == 6.0,
 		"sword does not damage targets before a physics overlap")
 	await _settle_overlaps()
 	_expect(surviving.current_health == 13.0, "slash applies configured sword damage via overlap")
 	_expect(lethal.current_health == 0.0 and lethal.is_dead(), "the same slash can kill a target")
+	return true
+
+
+func _test_transformed_attack_parent() -> bool:
+	var attacks := Node3D.new()
+	attacks.transform = Transform3D(
+		Basis.from_euler(Vector3(0.2, -0.7, 0.1)).scaled(Vector3(2.0, 1.5, 0.5)),
+		Vector3(18.0, -3.0, 9.0)
+	)
+	_fixture.add_child(attacks)
+	var sword := SWORD_SCENE.instantiate() as Sword
+	_fixture.add_child(sword)
+	var origin := Vector3(3.0, 0.0, -5.0)
+	var world_pose := Transform3D(Basis(Vector3.UP, PI / 2.0), origin)
+	var target := _add_health(20.0)
+	_add_hurtbox(target, origin + Vector3.RIGHT * 1.25, ENEMY_HURTBOX_LAYER)
+	var behind := _add_health(20.0)
+	_add_hurtbox(behind, origin + Vector3.LEFT * 1.25, ENEMY_HURTBOX_LAYER)
+	_expect(sword.attack(null, origin, Vector3.RIGHT) == null, "absent attack parent rejects spawn")
+	_expect(sword.attack(attacks, origin, Vector3.UP) == null, "vertical-only aim rejects spawn")
+
+	var slash := sword.attack(attacks, origin, Vector3(3.0, 2.0, 0.0))
+	_expect(slash != null and slash.get_parent() == attacks, "transformed parent owns the slash")
+	if slash == null:
+		return true
+	_expect(slash.global_transform.is_equal_approx(world_pose),
+		"translated, rotated, scaled parent preserves world origin, heading and size")
+	_expect(sword.attack(attacks, origin, Vector3.RIGHT) == null,
+		"successful attack starts the sword cooldown")
+	sword.free()
+	_expect(is_instance_valid(slash), "slash survives immediate removal of its spawning weapon")
+	await _settle_overlaps()
+	_expect(target.current_health == 10.0 and behind.current_health == 20.0,
+		"independent slash damages only the target ahead at the requested world pose")
+	await create_timer(0.35).timeout
+	_expect(not is_instance_valid(slash), "independent slash expires on its own timer")
+	return true
+
+
+func _test_attack_owner_teardown() -> bool:
+	var attacks := Node3D.new()
+	_fixture.add_child(attacks)
+	var sword := SWORD_SCENE.instantiate() as Sword
+	_fixture.add_child(sword)
+	var slash := sword.attack(attacks, Vector3.ZERO, Vector3.BACK)
+	_expect(is_instance_valid(slash), "teardown fixture spawns an attack")
+	attacks.free()
+	_expect(not is_instance_valid(slash) and is_instance_valid(sword),
+		"destroying the attack container removes its attacks while the weapon survives")
+	return true
+
+
+func _test_attack_without_visuals() -> bool:
+	var player := PLAYER_SCENE.instantiate() as PlayerController
+	player.get_node("Visuals").free()
+	player.rotation.y = PI / 2.0
+	_fixture.add_child(player)
+	var attacks := Node3D.new()
+	_fixture.add_child(attacks)
+	var target := _add_health(20.0)
+	_add_hurtbox(target, Vector3.RIGHT * 1.25, ENEMY_HURTBOX_LAYER)
+
+	player.attack_with_sword(attacks)
+	_expect(attacks.get_child_count() == 1, "player attacks without a visual rig or held model")
+	if attacks.get_child_count() != 1:
+		return true
+	var slash := attacks.get_child(0) as SlashAttack
+	slash.get_node("Visuals").free()
+	await _settle_overlaps()
+	_expect(target.current_health == 10.0, "slash still applies damage after its effect is removed")
+	await create_timer(0.35).timeout
+	_expect(not is_instance_valid(slash), "slash still expires after its effect is removed")
+	return true
+
+
+func _test_combat_scene_input() -> bool:
+	var combat := COMBAT_SCENE.instantiate() as Node3D
+	_fixture.add_child(combat)
+	var attacks := combat.get_node("Attacks") as Node3D
+	var event := InputEventAction.new()
+	event.action = &"test_attack"
+	event.pressed = true
+	combat.call("_unhandled_input", event)
+	_expect(attacks.get_child_count() == 1 and attacks.get_child(0) is SlashAttack,
+		"combat scene routes its configured attack action to the run attack container")
 	return true

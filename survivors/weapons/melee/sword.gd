@@ -1,5 +1,5 @@
 class_name Sword
-extends Node3D
+extends Node
 
 const SLASH_ATTACK = preload(
 	"res://attacks/melee/slash/slash_attack.tscn"
@@ -11,24 +11,26 @@ const SLASH_ATTACK = preload(
 @onready var attack_cooldown: Timer = $AttackCooldown
 
 
-func attack(origin: Vector3, direction: Vector3) -> void:
+func attack(attack_parent: Node3D, world_origin: Vector3, world_direction: Vector3) -> SlashAttack:
 	if not attack_cooldown.is_stopped():
-		return
+		return null
 
-	var attack_direction := direction
+	if not is_instance_valid(attack_parent):
+		return null
+	if not attack_parent.is_inside_tree() or attack_parent.is_queued_for_deletion():
+		return null
+
+	var attack_direction := world_direction
 	attack_direction.y = 0.0
 
 	if attack_direction.is_zero_approx():
-		return
+		return null
 
 	attack_direction = attack_direction.normalized()
 
 	var slash := SLASH_ATTACK.instantiate() as SlashAttack
 
 	slash.damage = damage
-	slash.position = origin
-	slash.rotation.y = atan2(attack_direction.x, attack_direction.z)
-
-	get_tree().current_scene.add_child(slash)
-
+	slash.spawn(attack_parent, world_origin, attack_direction)
 	attack_cooldown.start(cooldown)
+	return slash

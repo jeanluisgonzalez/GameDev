@@ -20,10 +20,10 @@ P0 is prerequisite work. P1 belongs in the prototype. P2 follows gameplay valida
 | ID | Priority | Issue and closeout |
 |---|---|---|
 | TD-001 | P0 | Closed in WP-01. Both hitbox policies apply damage and are covered by regression tests. |
-| TD-002 | P0 | Sword assumes local coordinates match the world pose and uses the active scene as parent. Verify explicit ownership and transformed spawning in WP-02. |
-| TD-003 | P0 | Gameplay depends on rig paths, visual facing, clip names, and effect resources. Separate weapon execution in WP-02 and finish optional presentation parity in WP-03. |
+| TD-002 | P0 | Addressed in WP-02. The run supplies the attack parent, and the slash converts its world pose into that parent's local space. |
+| TD-003 | P0 | WP-02 separates weapon execution from the held model, visual facing, and slash effect. Broader optional presentation and enemy cleanup remain in WP-03. |
 | TD-004 | P0 | Enemy cleanup waits on animation. Bound lifecycle and verify cleanup with missing or non-finishing presentation in WP-03. |
-| TD-005 | P0 | WP-01 added executable health, hit-policy, and sword damage checks. Attack ownership and transform coverage remain in WP-02. Cleanup and presentation parity coverage remain in WP-03. |
+| TD-005 | P0 | WP-01 added executable health, hit-policy, and sword damage checks. WP-02 adds placement, ownership, expiration, and teardown checks. Enemy cleanup and broader presentation parity remain in WP-03. |
 | TD-006 | P1 | Combat tuning and mutable stats have ambiguous ownership. Establish definition and instance boundaries in WP-05 and verify upgrade isolation. |
 | TD-007 | P1 | Slash visual arc and damage box can diverge. Check visible coverage at gameplay camera distance and after range changes. |
 | TD-008 | P1 | Single-enemy scenes provide no representative performance baseline. Measure controlled workloads and cleanup in WP-06. Scaling risks remain unmeasured. |

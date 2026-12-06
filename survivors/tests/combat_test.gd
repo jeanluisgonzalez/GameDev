@@ -1,9 +1,7 @@
 extends Node3D
 
-@export var sword: Sword
-
-@onready var player: CharacterBody3D = $Player
-@onready var player_visuals: Node3D = $Player/Visuals
+@onready var player: PlayerController = $Player
+@onready var attacks: Node3D = $Attacks
 @onready var player_health: HealthComponent = $Player/HealthComponent
 
 
@@ -16,11 +14,7 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("test_attack"):
-		if is_instance_valid(sword):
-			sword.attack(
-				player.global_position,
-				player_visuals.global_transform.basis.z
-			)
+		player.attack_with_sword(attacks)
 
 
 func _on_health_changed(current: float, maximum: float) -> void:

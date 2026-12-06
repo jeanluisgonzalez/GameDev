@@ -5,9 +5,10 @@
 [ext_resource type="Script" uid="uid://b4i8n6vj75d33" path="res://components/game_follow.gd" id="2_oput8"]
 [ext_resource type="PackedScene" uid="uid://d2wg5b7qpvn3x" path="res://actors/enemies/skeleton_minion/SkeletonMinion.tscn" id="3_66ud3"]
 
-[node name="CombatTest" type="Node3D" unique_id=975182384 node_paths=PackedStringArray("sword")]
+[node name="CombatTest" type="Node3D" unique_id=975182384]
 script = ExtResource("1_oput8")
-sword = NodePath("Player/Visuals/Knight/Rig_Medium/Skeleton3D/RightHandAttachment/Sword")
+
+[node name="Attacks" type="Node3D" parent="."]
 
 [node name="Ground" type="CSGBox3D" parent="." unique_id=1578282755]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
@@ -31,6 +32,3 @@ target = NodePath("../Player")
 
 [node name="SkeletonMinion" parent="." unique_id=994784883 instance=ExtResource("3_66ud3")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, 0)
-
-[editable path="Player"]
-[editable path="Player/Visuals/Knight"]

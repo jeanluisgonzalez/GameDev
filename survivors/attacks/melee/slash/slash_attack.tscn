@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://c2ywsf3li7vgh"]
 
 [ext_resource type="Script" uid="uid://rmx1qr8a2uca" path="res://attacks/melee/slash/slash_attack.gd" id="1_e7bas"]
+[ext_resource type="Script" path="res://attacks/melee/slash/slash_visuals.gd" id="4_visuals"]
 [ext_resource type="PackedScene" uid="uid://bpjb0x2l2vnv8" path="res://components/hitbox/HitboxComponent.tscn" id="2_e338o"]
 [ext_resource type="Shader" uid="uid://u3e24xsh4wia" path="res://attacks/melee/slash/slash.gdshader" id="2_qkmsx"]
 
@@ -25,6 +26,7 @@ size = Vector3(2.5, 1.8, 1.5)
 script = ExtResource("1_e7bas")
 
 [node name="Visuals" type="Node3D" parent="." unique_id=504933776]
+script = ExtResource("4_visuals")
 
 [node name="SlashMesh" type="MeshInstance3D" parent="Visuals" unique_id=945422367]
 transform = Transform3D(1, 0, 0, 0, 0.15, 0, 0, 0, 1, 0, 0.9, 0)

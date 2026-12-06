@@ -2,7 +2,7 @@
 
 ## Current foundation
 
-Godot 4.7.2, GDScript, Forward+, and Jolt on Windows. The project uses component-based scene composition. The manual combat arena wires a player, follow camera, skeleton, and sword slash. Health, hitbox, and hurtbox are reusable. Attack spawning currently relies on the active scene and local transforms, weapon lookup crosses the imported rig, and enemy cleanup waits for animation. The [roadmap](ROADMAP.md) tracks these gaps.
+Godot 4.7.2, GDScript, Forward+, and Jolt on Windows. The project uses component-based scene composition. The manual combat scene wires a player, follow camera, skeleton, and a run-owned `Attacks` container. Health, hitbox, and hurtbox are reusable. Enemy cleanup still waits for animation. The [roadmap](ROADMAP.md) tracks that work.
 
 ## Target ownership
 
@@ -18,6 +18,8 @@ Godot 4.7.2, GDScript, Forward+, and Jolt on Windows. The project uses component
 Use direct calls for commands and local signals for outcomes. Keep the initial scene structure simple and establish new interfaces as real callers emerge.
 
 Each combat actor has one HealthComponent, and each damageable combat actor has exactly one HurtboxComponent sized for that actor. Hitboxes deduplicate hits by hurtbox instance. Author the hurtbox separately from movement collision and visual geometry. If critical hits are introduced, resolve them from combat stats without anatomical damage zones.
+
+The player maintains gameplay facing and supplies a world origin and direction. The sword owns damage and cooldown. The slash uses the inverse of the attack container's world transform to set its local pose before entering the tree. The container owns spawned attacks through scene parentage, and each slash owns its hitbox and expiration timer. Run teardown frees the container and any remaining attacks. Keep the container stationary during a run so independent attacks stay in world space. The held sword model and slash effect are presentation children with no role in damage or cleanup.
 
 ## Verification
 

@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dobuokin7lmhd" path="res://actors/player/player.gd" id="1_dthho"]
 [ext_resource type="PackedScene" uid="uid://dunhaqxkm7bjx" path="res://assets/kaykit/adventurers/characters/Knight.glb" id="2_jg3c0"]
 [ext_resource type="PackedScene" uid="uid://5eub7y023lr7" path="res://weapons/melee/Sword.tscn" id="3_fd065"]
+[ext_resource type="PackedScene" uid="uid://b0oqtdf622op7" path="res://assets/kaykit/fantasy_weapons/sword_B.gltf" id="3_sword_model"]
 [ext_resource type="AnimationLibrary" uid="uid://cdxdlbwmaln6e" path="res://assets/kaykit/animations/rig_medium/Rig_Medium_General.glb" id="3_flecp"]
 [ext_resource type="AnimationLibrary" uid="uid://47abvvjc1ryp" path="res://assets/kaykit/animations/rig_medium/Rig_Medium_CombatMelee.glb" id="4_0uenp"]
 [ext_resource type="AnimationLibrary" uid="uid://dgcolru5ohop6" path="res://assets/kaykit/animations/rig_medium/Rig_Medium_MovementBasic.glb" id="4_c51xo"]
@@ -66,7 +67,7 @@ transform = Transform3D(9.1620456e-07, -0.14989431, -0.98870164, -0.99999905, -2
 bone_name = "handslot.r"
 bone_idx = 13
 
-[node name="Sword" parent="Visuals/Knight/Rig_Medium/Skeleton3D/RightHandAttachment" unique_id=2047701609 instance=ExtResource("3_fd065")]
+[node name="SwordModel" parent="Visuals/Knight/Rig_Medium/Skeleton3D/RightHandAttachment" unique_id=652128849 instance=ExtResource("3_sword_model")]
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="Visuals" unique_id=543249344]
 root_node = NodePath("../Knight")
@@ -74,6 +75,8 @@ libraries/Combat = SubResource("AnimationLibrary_0uenp")
 libraries/Rig_Medium_CombatMelee = ExtResource("4_0uenp")
 libraries/Rig_Medium_General = ExtResource("3_flecp")
 libraries/Rig_Medium_MovementBasic = ExtResource("4_c51xo")
+
+[node name="Sword" parent="." unique_id=2047701609 instance=ExtResource("3_fd065")]
 
 [node name="HealthComponent" parent="." unique_id=1437041606 instance=ExtResource("5_c51xo")]
 

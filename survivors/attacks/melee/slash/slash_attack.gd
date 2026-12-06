@@ -6,39 +6,20 @@ extends Node3D
 
 @onready var hitbox: HitboxComponent = $HitboxComponent
 @onready var lifetime: Timer = $Lifetime
-@onready var visuals: Node3D = $Visuals
-@onready var slash_mesh: MeshInstance3D = $Visuals/SlashMesh
+
+
+func spawn(attack_parent: Node3D, world_origin: Vector3, planar_direction: Vector3) -> void:
+	var yaw := atan2(planar_direction.x, planar_direction.z)
+	var world_pose := Transform3D(Basis(Vector3.UP, yaw), world_origin)
+	transform = attack_parent.global_transform.affine_inverse() * world_pose
+	attack_parent.add_child(self)
 
 
 func _ready() -> void:
 	hitbox.damage = damage
-
 	lifetime.timeout.connect(_on_lifetime_timeout)
 	lifetime.start(duration)
-	
-	animate_slash()
 
-func animate_slash() -> void:
-	var material := slash_mesh.material_override.duplicate() as ShaderMaterial
-	slash_mesh.material_override = material
-	
-	visuals.scale = Vector3(0.65, 1.0, 0.65)
-	material.set_shader_parameter("opacity", 1.0)
-	
-	var tween = create_tween()
-	tween.set_parallel(true)
-	
-	tween.tween_property(
-		visuals,
-		"scale",
-		Vector3(1.2, 1.0, 1.2),
-		duration
-	)
-	tween.tween_property(
-		material,
-		"shader_parameter/opacity",
-		0.0,
-		duration
-	)
+
 func _on_lifetime_timeout() -> void:
 	queue_free()
