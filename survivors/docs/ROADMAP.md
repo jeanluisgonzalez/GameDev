@@ -5,7 +5,7 @@ Scope follows the [game design](GAME_DESIGN.md). Follow the technical developmen
 | Package | Scope | Dependency and completion gate |
 |---|---|---|
 | WP-00 · AI Development Foundation | Project guidance, architecture, coding standards, Godot 4.7.2 upgrade evidence, external skill discovery, and a four-level verification policy. | Complete. Evidence and policies were reviewed and integrated into `main`. |
-| WP-01 · Combat Foundation | Fix health and hitbox regressions where demonstrated. Add executable checks. | After WP-00. Verify lethal damage, one death event, healing boundaries, and both hitbox modes. |
+| WP-01 · Combat Foundation | Fix health and hitbox regressions where demonstrated. Add executable checks. | Complete. The combat regression suite passed all 32 assertions, including both hitbox modes, health boundaries, and a single death notification. All three smoke scenes passed, and the project owner confirmed successful playtesting. |
 | WP-02 · Attack Architecture | Explicit attack ownership and transforms. Execute weapons independently of models. | After WP-01. Verify world placement under identity and transformed parents and cleanup at teardown. |
 | WP-03 · Procedural Presentation | Optional presentation, bounded enemy cleanup, and minimal native placeholders. | After WP-02. Verify gameplay parity with native and empty presentation, including death without a clip. |
 | WP-04 · Playable Run | Automatic and manual combat foundations, continuous configurable spawning, enemy damage, weapon selection flow, death and retry. Add enemy archetypes incrementally. | After WP-03. A run can start, sustain combat, end on death, and restart voluntarily. Agree the control experiment before binding manual actions. |
@@ -19,11 +19,11 @@ P0 is prerequisite work. P1 belongs in the prototype. P2 follows gameplay valida
 
 | ID | Priority | Issue and closeout |
 |---|---|---|
-| TD-001 | P0 | Default hitbox skips damage. Correct the branch and verify both hit policies in WP-01. |
+| TD-001 | P0 | Closed in WP-01. Both hitbox policies apply damage and are covered by regression tests. |
 | TD-002 | P0 | Sword assumes local coordinates match the world pose and uses the active scene as parent. Verify explicit ownership and transformed spawning in WP-02. |
 | TD-003 | P0 | Gameplay depends on rig paths, visual facing, clip names, and effect resources. Separate weapon execution in WP-02 and finish optional presentation parity in WP-03. |
 | TD-004 | P0 | Enemy cleanup waits on animation. Bound lifecycle and verify cleanup with missing or non-finishing presentation in WP-03. |
-| TD-005 | P0 | Manual tests and printed output lack assertions. Add executable regression checks across WP-01–03. |
+| TD-005 | P0 | WP-01 added executable health, hit-policy, and sword damage checks. Attack ownership and transform coverage remain in WP-02. Cleanup and presentation parity coverage remain in WP-03. |
 | TD-006 | P1 | Combat tuning and mutable stats have ambiguous ownership. Establish definition and instance boundaries in WP-05 and verify upgrade isolation. |
 | TD-007 | P1 | Slash visual arc and damage box can diverge. Check visible coverage at gameplay camera distance and after range changes. |
 | TD-008 | P1 | Single-enemy scenes provide no representative performance baseline. Measure controlled workloads and cleanup in WP-06. Scaling risks remain unmeasured. |
