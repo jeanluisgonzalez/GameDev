@@ -1,0 +1,33 @@
+# Architecture
+
+## Current foundation
+
+Godot 4.7.2, GDScript, Forward+, and Jolt on Windows. The project uses component-based scene composition. The manual combat arena wires a player, follow camera, skeleton, and sword slash. Health, hitbox, and hurtbox are reusable. Attack spawning currently relies on the active scene and local transforms, weapon lookup crosses the imported rig, and enemy cleanup waits for animation. The [roadmap](ROADMAP.md) tracks these gaps.
+
+## Target ownership
+
+| System | Proposed responsibility |
+|---|---|
+| Health | Own current HP, apply damage and healing, and publish health changes and one death event. |
+| Hurtbox and hitbox | Hurtbox forwards damage to health. Hitbox filters overlaps and applies the attack's hit policy. Collision shapes and masks are authored separately from visuals. |
+| Actor and weapon | Gameplay owns facing and attack origin. Weapons execute with independent cooldowns and resolved attack values. Held models and attachment sockets are presentation. |
+| Attack and run | The run supplies an explicit attack parent. Attack requests carry a world pose that is converted to parent space before gameplay starts. Attacks have bounded lifetimes. Death resolves gameplay and cleanup independently of animation. The run owns active entities and run-local progression. Restart resets mutable run state. |
+| Presentation | Optional scenes or lightweight adapters own models, rigs, clip mappings, materials, audio, and effects. Native placeholders are the default. The empty configuration can run core gameplay. Prefer reusable resources created during development. KayKit is optional and removal requires separate approval. |
+| Definitions and runtime | Use shared, read-only-by-convention Resources for definitions when reuse warrants them. Per-instance HP, cooldowns, resolved stats, hit history, and acquired upgrades live in mutable runtime state. Resolve attack stats when spawning. |
+
+Use direct calls for commands and local signals for outcomes. Keep the initial scene structure simple and establish new interfaces as real callers emerge.
+
+## Verification
+
+1. **Smoke tests** confirm that the project loads and runs. Inspect output for compilation and runtime errors even when the process exits successfully. Gameplay correctness requires separate checks.
+2. **Automated regression tests** use explicit assertions, exit nonzero when a check fails, and exit zero when all checks pass. Use `godot-gdscript-headless-testing` as the initial reference.
+3. **Human playtesting** validates controls, combat feedback, power scaling, and enjoyment.
+4. **Performance tests** measure representative, reproducible workloads and record hardware, workload parameters, and results.
+
+Use executable regressions for health, hit policy, transformed attack parents, and bounded cleanup. Compare native procedural and empty presentation with identical initial conditions and controlled inputs. Check gameplay facing, movement and collision, attack timing and placement, hits, HP, and death or cleanup. Compare XP and reward events when those systems exist. See [agent instructions](../AGENTS.md) for execution authorization and evidence requirements.
+
+## Preliminary performance strategy
+
+The initial target is 60 FPS with a 16.67 ms frame budget. Experimental enemy counts are 50, 100, 250, 300, 500, and 1,000. The provisional reference is 300 enemies, 100 projectiles, and 3 active weapon instances. Target hardware and final acceptance workload remain open.
+
+Begin with direct pursuit, CharacterBody3D, simple shapes and narrow masks, target queries when needed, bounded lifetimes, shared meshes and materials, and lightweight animations. Separate headless simulation measurements from graphical frame times. Measure steady loads, bursts, and cleanup before considering pooling, MultiMesh, spatial partitioning, centralized processing, or reduced AI tick rates. ECS, multithreading, and native extensions are deferred.
