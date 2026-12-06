@@ -28,6 +28,7 @@ func _initialize() -> void:
 		_test_attack_owner_teardown,
 		_test_attack_without_visuals,
 		_test_combat_scene_input,
+		_test_slash_wave,
 	]
 	for test_case in cases:
 		_fixture = Node3D.new()
@@ -274,6 +275,9 @@ func _test_transformed_attack_parent() -> bool:
 	sword.free()
 	_expect(is_instance_valid(slash), "slash survives immediate removal of its spawning weapon")
 	await _settle_overlaps()
+	_expect(slash.global_position.x > origin.x + 0.15
+		and is_equal_approx(slash.global_position.z, origin.z),
+		"transformed attack parent preserves the slash's world-space travel direction")
 	_expect(target.current_health == 10.0 and behind.current_health == 20.0,
 		"independent slash damages only the target ahead at the requested world pose")
 	await create_timer(0.35).timeout
@@ -327,4 +331,56 @@ func _test_combat_scene_input() -> bool:
 	combat.call("_unhandled_input", event)
 	_expect(attacks.get_child_count() == 1 and attacks.get_child(0) is SlashAttack,
 		"combat scene routes its configured attack action to the run attack container")
+	return true
+
+
+func _test_slash_wave() -> bool:
+	var player := PLAYER_SCENE.instantiate() as PlayerController
+	_fixture.add_child(player)
+	player.set_physics_process(false)
+	var attacks := Node3D.new()
+	_fixture.add_child(attacks)
+	var close := _add_health(20.0)
+	var close_hurtbox := _add_hurtbox(close, Vector3(0.0, 0.0, 1.25), ENEMY_HURTBOX_LAYER)
+	var side := _add_health(20.0)
+	_add_hurtbox(side, Vector3(1.1, 0.0, 0.85), ENEMY_HURTBOX_LAYER)
+	var ahead := _add_health(20.0)
+	_add_hurtbox(ahead, Vector3(0.0, 0.0, 2.7), ENEMY_HURTBOX_LAYER)
+	var out_of_reach := _add_health(20.0)
+	_add_hurtbox(out_of_reach, Vector3(0.0, 0.0, 4.25), ENEMY_HURTBOX_LAYER)
+	player.attack_with_sword(attacks)
+	if attacks.get_child_count() != 1:
+		_expect(false, "wave fixture spawns one slash")
+		return true
+	var slash := attacks.get_child(0) as SlashAttack
+	var visual := slash.get_node("Visuals") as Node3D
+	var max_travel := slash.travel_speed * slash.duration
+	var final_positions: Array[Vector3] = []
+	slash.tree_exiting.connect(func() -> void: final_positions.append(slash.global_position))
+	_expect(slash.travel_speed > player.move_speed, "slash travels faster than the player")
+	player.position = Vector3(10.0, 0.0, 10.0)
+	player.rotation.y = PI / 2.0
+
+	await _settle_overlaps()
+	_expect(slash.global_position.z > 0.0 and is_zero_approx(slash.global_position.x),
+		"slash advances along captured facing after the player moves and turns")
+	_expect(visual.global_position.is_equal_approx(slash.hitbox.global_position),
+		"visual and hitbox travel together")
+	_expect(side.current_health == 10.0, "wide forward arc hits a target off the centerline")
+	_expect(close.current_health == 10.0, "close target is hit across overlapping arc segments")
+	_expect(ahead.current_health == 20.0, "target beyond the initial arc has not yet been hit")
+	close_hurtbox.position = OUTSIDE
+	await _settle_overlaps()
+	_expect(not slash.hitbox.overlaps_area(close_hurtbox), "close target has left the moving arc")
+	close_hurtbox.position = slash.global_position + Vector3.BACK
+	await _settle_overlaps()
+	_expect(slash.hitbox.overlaps_area(close_hurtbox), "close target re-enters the moving arc")
+	_expect(close.current_health == 10.0, "re-entering the moving arc does not deal damage again")
+	await create_timer(0.3).timeout
+	_expect(ahead.current_health == 10.0, "moving arc reaches a target beyond its initial area")
+	_expect(out_of_reach.current_health == 20.0, "target outside short melee reach remains unharmed")
+	_expect(not is_instance_valid(slash), "moving slash expires automatically")
+	_expect(final_positions.size() == 1
+		and final_positions[0].is_equal_approx(Vector3.BACK * max_travel),
+		"final position matches the configured lifetime and travel speed")
 	return true

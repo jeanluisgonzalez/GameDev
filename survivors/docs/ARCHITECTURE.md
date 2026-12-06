@@ -19,7 +19,9 @@ Use direct calls for commands and local signals for outcomes. Keep the initial s
 
 Each combat actor has one HealthComponent, and each damageable combat actor has exactly one HurtboxComponent sized for that actor. Hitboxes deduplicate hits by hurtbox instance. Author the hurtbox separately from movement collision and visual geometry. If critical hits are introduced, resolve them from combat stats without anatomical damage zones.
 
-The player maintains gameplay facing and supplies a world origin and direction. The sword owns damage and cooldown. The slash uses the inverse of the attack container's world transform to set its local pose before entering the tree. The container owns spawned attacks through scene parentage, and each slash owns its hitbox and expiration timer. Run teardown frees the container and any remaining attacks. Keep the container stationary during a run so independent attacks stay in world space. The held sword model and slash effect are presentation children with no role in damage or cleanup.
+The player maintains gameplay facing and supplies a world origin and direction. The sword owns damage and cooldown. The slash uses the inverse of the attack container's world transform to set its local pose before entering the tree, then travels along the captured world direction for its configured physics lifetime. The container owns spawned attacks through scene parentage. Run teardown frees the container and any remaining attacks. Keep the container stationary during a run so independent attacks stay in world space.
+
+The slash scene exposes travel speed, duration, arc angle, inner and outer radii, and hit height. Keep the outer radius greater than the inner radius. Convex segments approximate the curved area under one HitboxComponent, so they share single-hit history. The slash effect uses the same radii and arc angle and moves with the hitbox under the slash root. The held sword model and slash effect have no role in damage or cleanup.
 
 ## Verification
 
