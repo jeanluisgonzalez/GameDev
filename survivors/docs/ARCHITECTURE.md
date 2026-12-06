@@ -17,6 +17,8 @@ Godot 4.7.2, GDScript, Forward+, and Jolt on Windows. The project uses component
 
 Use direct calls for commands and local signals for outcomes. Keep the initial scene structure simple and establish new interfaces as real callers emerge.
 
+Each combat actor has one HealthComponent, and each damageable combat actor has exactly one HurtboxComponent sized for that actor. Hitboxes deduplicate hits by hurtbox instance. Author the hurtbox separately from movement collision and visual geometry. If critical hits are introduced, resolve them from combat stats without anatomical damage zones.
+
 ## Verification
 
 1. **Smoke tests** confirm that the project loads and runs. Inspect output for compilation and runtime errors even when the process exits successfully. Gameplay correctness requires separate checks.

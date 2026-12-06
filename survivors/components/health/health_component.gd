@@ -19,10 +19,11 @@ func take_damage(amount: float) -> void:
 		return
 
 	current_health = maxf(current_health - amount, 0.0)
+	var reached_zero := is_dead()
 
 	health_changed.emit(current_health, max_health)
 
-	if is_dead():
+	if reached_zero:
 		died.emit()
 
 

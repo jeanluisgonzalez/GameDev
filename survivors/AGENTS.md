@@ -6,25 +6,32 @@ Survivors is a Godot 4.7.2 and GDScript prototype. The immediate goal is to vali
 - [Architecture](docs/ARCHITECTURE.md) records system boundaries and verification expectations.
 - [Roadmap](docs/ROADMAP.md) records work packages, dependencies, and technical debt.
 
-## Working rules
+## Roles and technical autonomy
+
+The project owner decides game design, mechanics, combat behavior, progression, difficulty, balance, art direction, priorities, and product scope. The development agent owns implementation, code quality, debugging, testing, and maintainability. The agent can propose creative or gameplay changes for the owner to decide.
+
+An assigned objective authorizes routine technical work within project constraints. Inspect the code, make implementation and architecture decisions, update scripts, scenes, components, resources, and technical documentation, and refactor related code or fix related defects where useful. Use available skills and documentation, run appropriate tests and development tools within available permissions, and manage, commit to, and push feature branches. Routine work needs no separate planning or file-level approval.
+
+## Engineering rules
 
 - Work Gameplay First, Procedural First, and Asset Agnostic. Use reusable native Godot scenes and resources as the presentation default. Record licensing, provenance, and attribution requirements for external assets.
 - Preserve reusable components. Prefer scene composition, KISS, and YAGNI. Keep gameplay, presentation, shared configuration, and mutable runtime state separate. Use shared Resources when concrete reuse justifies them and treat them as read-only in play.
 - Indent GDScript with tabs. Use `snake_case` for methods and variables, `PascalCase` for named classes, and typed interfaces and node references where practical. Make transform spaces and lifecycle ownership explicit.
-- Keep work packages small and independently testable. Cover known defects with executable regression checks. Use measured evidence before optimizing.
-- Inspect Git status and preserve existing work. Obtain authorization before committing, pushing, merging, deleting or moving assets, installing dependencies or skills, or expanding the approved scope.
+- Keep work packages small and independently testable. Prioritize playable functionality and development velocity. Use focused automated checks for important behavior and regressions, and use measured evidence before optimizing. Keep documentation and process proportional to the work.
+- Inspect Git status and preserve existing work. Keep security protections enabled and obtain authorization before any Git history rewrite.
 
 ## Agent workflow
 
-1. Inspect the relevant code and scenes.
-2. Identify the proposed scope, affected files and systems, and dependencies.
-3. Define acceptance criteria and required tests.
-4. Obtain human approval before implementation. Routine edits within the approved scope share that approval. Scope expansion requires authorization.
-5. Implement the smallest practical change.
-6. Execute authorized verification.
-7. Report changes, actual test results, limitations, and remaining risks.
-8. Present the diff for human review and obtain approval before integration.
-9. Update relevant living documentation following approval.
+1. Receive a development objective and identify its acceptance criteria.
+2. Analyze, implement, test, and resolve technical issues autonomously.
+3. Present completed functionality for human review and playtesting where applicable.
+4. Integrate into `main` after human approval.
+
+Investigate errors, try a proportionate fix, verify it, and continue. When an issue remains, report the problem, probable cause, attempts, impact, and possible alternatives. Continue unaffected work and report all failed or unexecuted checks accurately.
+
+Request human input for gameplay or creative decisions, significant changes to design or scope, major architecture changes that conflict with established constraints, blockers that prevent meaningful progress, new external dependencies or destructive operations, additional security or system permissions, and approval to merge into `main`.
+
+Keep the handoff concise. State what changed, important technical decisions, verification results, known limitations, decisions needed, and playtest instructions when applicable.
 
 ## Godot execution
 
@@ -35,7 +42,7 @@ The project owner verified the Windows console executable in `D:\Godot`. Use `go
 | `godot_console --version` | `4.7.2.stable.official.ed1daf0bf` |
 | `godot_console --headless --path . res://tests/test_arena.tscn --quit-after 120` | Exit code 0. No compilation or runtime errors were reported. |
 
-A prior Windows headless run inside the Codex sandbox failed with access violation `0xC0000005`. Manual execution and specifically authorized execution outside the sandbox succeeded. Obtain specific human authorization for out-of-sandbox execution. Request only the permission needed for that invocation and avoid permanent unrestricted permissions.
+A prior Windows headless run inside the Codex sandbox failed with access violation `0xC0000005`. Manual and separately authorized runs outside the sandbox succeeded. Run within available permissions and request narrowly scoped additional access only when needed.
 
 For gameplay changes, define acceptance criteria before implementation, add focused regression tests for new behavior and confirmed defects, and run the smoke test and applicable existing regressions. Before relying on a new runner, intentionally fail a check, confirm a nonzero exit code, and restore the passing check. Use the [four verification levels](docs/ARCHITECTURE.md#verification) to match checks to the change.
 

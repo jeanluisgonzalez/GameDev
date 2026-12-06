@@ -15,13 +15,13 @@ func _on_area_entered(area: Area3D) -> void:
 	if not area is HurtboxComponent:
 		return
 
-	var target_id: int = area.get_instance_id()
-	
 	if hit_once_per_target:
+		var target_id: int = area.get_instance_id()
 		if _hit_targets.has(target_id):
 			return
 		_hit_targets[target_id] = true
-		area.receive_damage(damage)
+
+	area.receive_damage(damage)
 
 
 func reset_hits() -> void:
