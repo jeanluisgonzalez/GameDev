@@ -54,8 +54,8 @@ func _physics_process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart_run"):
 		request_restart()
-	elif _running and event.is_action_pressed(&"test_attack"):
-		_player.attack_with_sword(_attacks)
+	elif _running and event is InputEventMouseButton and event.is_action_pressed(&"sword_attack"):
+		_player.attack_with_sword(_attacks, event.position)
 
 
 func request_restart() -> void:

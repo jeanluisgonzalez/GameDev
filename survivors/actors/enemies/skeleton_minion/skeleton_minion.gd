@@ -13,7 +13,7 @@ const STRIKE_SCENE := preload("res://attacks/melee/enemy_strike/enemy_strike.tsc
 @export_group("Attack")
 @export_range(0.1, 30.0, 0.1, "or_greater") var attack_damage: float = 5.0
 @export_range(0.1, 5.0, 0.05, "or_greater") var attack_range: float = 1.45
-@export_range(0.05, 2.0, 0.05, "or_greater") var attack_preparation: float = 0.3
+@export_range(0.05, 2.0, 0.05, "or_greater") var attack_preparation: float = 0.45
 @export_range(0.05, 2.0, 0.05, "or_greater") var attack_active_duration: float = 0.15
 @export_range(0.05, 2.0, 0.05, "or_greater") var attack_recovery: float = 0.5
 @export_range(0.1, 5.0, 0.05, "or_greater") var attack_width: float = 1.4

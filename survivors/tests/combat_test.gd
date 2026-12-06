@@ -13,8 +13,8 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("test_attack"):
-		player.attack_with_sword(attacks)
+	if event is InputEventMouseButton and event.is_action_pressed(&"sword_attack"):
+		player.attack_with_sword(attacks, event.position)
 
 
 func _on_health_changed(current: float, maximum: float) -> void:

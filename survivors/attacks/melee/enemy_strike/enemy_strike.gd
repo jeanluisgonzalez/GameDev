@@ -7,7 +7,7 @@ signal finished
 const NEAR_EDGE := 0.2
 
 var damage: float = 5.0
-var preparation: float = 0.3
+var preparation: float = 0.45
 var active_duration: float = 0.15
 var width: float = 1.4
 var depth: float = 1.55

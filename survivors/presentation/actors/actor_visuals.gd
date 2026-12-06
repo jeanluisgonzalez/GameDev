@@ -1,7 +1,12 @@
 extends Node3D
 
+@export var left_step: Node3D
+@export var right_step: Node3D
+
 @onready var actor := get_parent() as CharacterBody3D
 @onready var model: Node3D = $Model
+@onready var _left_rest := left_step.position if left_step != null else Vector3.ZERO
+@onready var _right_rest := right_step.position if right_step != null else Vector3.ZERO
 
 var _phase: float = 0.0
 
@@ -11,11 +16,20 @@ func set_facing(yaw: float) -> void:
 
 
 func _process(delta: float) -> void:
-	var moving := actor.velocity.length_squared() > 0.01
+	var local_motion := global_basis.inverse() * actor.get_real_velocity()
+	local_motion.y = 0.0
+	var moving := local_motion.length_squared() > 0.01
 	_phase = fmod(_phase + delta * (12.0 if moving else 2.5), TAU)
 	var stride := sin(_phase)
+	var travel := local_motion.normalized() if moving else Vector3.ZERO
 	model.position.y = absf(stride) * (0.08 if moving else 0.025)
-	model.rotation.z = stride * (0.10 if moving else 0.02)
+	model.rotation.x = travel.z * (0.12 + 0.04 * stride)
+	model.rotation.z = -travel.x * 0.14 + stride * (0.04 if moving else 0.02)
+	if left_step != null and right_step != null:
+		var step := travel * stride * 0.13
+		var lift := 0.07 if moving else 0.0
+		left_step.position = _left_rest + step + Vector3.UP * maxf(stride, 0.0) * lift
+		right_step.position = _right_rest - step + Vector3.UP * maxf(-stride, 0.0) * lift
 
 
 func play_death() -> void:

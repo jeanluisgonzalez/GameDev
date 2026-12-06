@@ -39,8 +39,10 @@ height = 0.83
 radial_segments = 6
 rings = 0
 
-[node name="AdventurerVisual" type="Node3D"]
+[node name="AdventurerVisual" type="Node3D" node_paths=PackedStringArray("left_step", "right_step")]
 script = ExtResource("1_visuals")
+left_step = NodePath("Model/LeftBoot")
+right_step = NodePath("Model/RightBoot")
 
 [node name="Model" type="Node3D" parent="."]
 

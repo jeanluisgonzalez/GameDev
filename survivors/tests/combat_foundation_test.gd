@@ -30,6 +30,7 @@ func _initialize() -> void:
 		_test_attack_owner_teardown,
 		_test_attack_without_visuals,
 		_test_combat_scene_input,
+		_test_mouse_aim_and_movement,
 		_test_slash_wave,
 		_test_presentation_parity,
 		_test_death_with_paused_presentation,
@@ -315,7 +316,7 @@ func _test_attack_without_visuals() -> bool:
 	var target := _add_health(20.0)
 	_add_hurtbox(target, Vector3.RIGHT * 1.25, ENEMY_HURTBOX_LAYER)
 
-	player.attack_with_sword(attacks)
+	player.attack_with_sword(attacks, Vector2.ZERO)
 	_expect(attacks.get_child_count() == 1, "player attacks without a visual rig or held model")
 	if attacks.get_child_count() != 1:
 		return true
@@ -332,12 +333,90 @@ func _test_combat_scene_input() -> bool:
 	var combat := COMBAT_SCENE.instantiate() as Node3D
 	_fixture.add_child(combat)
 	var attacks := combat.get_node("Attacks") as Node3D
-	var event := InputEventAction.new()
-	event.action = &"test_attack"
-	event.pressed = true
-	combat.call("_unhandled_input", event)
+	var camera := combat.get_node("GameCamera") as Camera3D
+	combat.call("_unhandled_input", _left_click(camera.unproject_position(Vector3.RIGHT * 3.0)))
 	_expect(attacks.get_child_count() == 1 and attacks.get_child(0) is SlashAttack,
-		"combat scene routes its configured attack action to the run attack container")
+		"combat scene routes left click to the run attack container")
+	if attacks.get_child_count() == 1:
+		var slash := attacks.get_child(0) as SlashAttack
+		_expect(slash.global_basis.z.is_equal_approx(Vector3.RIGHT),
+			"left click captures the projected mouse direction")
+	return true
+
+
+func _left_click(cursor_position: Vector2) -> InputEventMouseButton:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = cursor_position
+	event.pressed = true
+	return event
+
+
+func _test_mouse_aim_and_movement() -> bool:
+	var player := PLAYER_SCENE.instantiate() as PlayerController
+	_fixture.add_child(player)
+	player.set_physics_process(false)
+	var camera := Camera3D.new()
+	_fixture.add_child(camera)
+	camera.position = Vector3(8.0, 10.0, 0.0)
+	camera.look_at(Vector3.ZERO)
+	camera.make_current()
+	var attacks := Node3D.new()
+	_fixture.add_child(attacks)
+	var visual := player.get_node("Visuals") as Node3D
+	var model := visual.get_node("Model") as Node3D
+
+	player._update_aim(camera, camera.unproject_position(Vector3.BACK * 3.0))
+	_expect(visual.global_basis.z.is_equal_approx(Vector3.BACK), "idle player faces the projected aim")
+	var directions: Dictionary[StringName, Vector3] = {
+		&"move_forward": Vector3.LEFT,
+		&"move_backward": Vector3.RIGHT,
+		&"move_left": Vector3.BACK,
+		&"move_right": Vector3.FORWARD,
+	}
+	for action in directions:
+		Input.action_press(action)
+		player._physics_process(0.0)
+		Input.action_release(action)
+		_expect(player.velocity.is_equal_approx(directions[action] * player.move_speed),
+			"%s uses the rotated camera basis independently of aim" % action)
+		player._update_aim(camera, camera.unproject_position(player.global_position + Vector3.LEFT * 3.0))
+		visual.call("_process", 0.0)
+		var relative_motion := visual.global_basis.inverse() * directions[action]
+		var lean := Vector3(-model.rotation.z, 0.0, model.rotation.x)
+		_expect(lean.dot(relative_motion) > 0.08,
+			"%s has a directional pose relative to gameplay facing" % action)
+	Input.action_press(&"move_forward")
+	Input.action_press(&"move_right")
+	player._physics_process(0.0)
+	Input.action_release(&"move_forward")
+	Input.action_release(&"move_right")
+	var diagonal := (Vector3.LEFT + Vector3.FORWARD).normalized()
+	_expect(player.velocity.is_equal_approx(diagonal * player.move_speed),
+		"diagonal input preserves the same speed")
+
+	var origin := player.global_position
+	var aim := camera.unproject_position(origin + Vector3.RIGHT * 3.0)
+	player.attack_with_sword(attacks, aim)
+	_expect(attacks.get_child_count() == 1, "attack fires during diagonal movement")
+	if attacks.get_child_count() != 1:
+		return true
+	var slash := attacks.get_child(0) as SlashAttack
+	_expect(slash.global_basis.z.is_equal_approx(Vector3.RIGHT)
+		and player.velocity.is_equal_approx(diagonal * player.move_speed),
+		"click determines slash direction without changing movement")
+	player._update_aim(camera, camera.unproject_position(origin))
+	_expect(visual.global_basis.z.is_equal_approx(Vector3.RIGHT),
+		"near-zero projection keeps the last valid facing")
+	player._update_aim(camera, Vector2.INF)
+	_expect(visual.global_basis.z.is_equal_approx(Vector3.RIGHT),
+		"invalid cursor coordinates keep the last valid facing")
+	player.attack_with_sword(attacks, camera.unproject_position(origin + Vector3.LEFT * 3.0))
+	_expect(attacks.get_child_count() == 1 and visual.global_basis.z.is_equal_approx(Vector3.LEFT),
+		"aim tracks a new cursor direction during the existing sword cooldown")
+	await _settle_overlaps()
+	_expect(slash.global_position.x > origin.x + 0.1 and is_equal_approx(slash.global_position.z, origin.z),
+		"the spawned slash continues along its captured direction after aim changes")
 	return true
 
 
@@ -355,7 +434,7 @@ func _test_slash_wave() -> bool:
 	_add_hurtbox(ahead, Vector3(0.0, 0.0, 2.7), ENEMY_HURTBOX_LAYER)
 	var out_of_reach := _add_health(20.0)
 	_add_hurtbox(out_of_reach, Vector3(0.0, 0.0, 4.25), ENEMY_HURTBOX_LAYER)
-	player.attack_with_sword(attacks)
+	player.attack_with_sword(attacks, Vector2.ZERO)
 	if attacks.get_child_count() != 1:
 		_expect(false, "wave fixture spawns one slash")
 		return true
@@ -437,7 +516,9 @@ func _run_presentation_case(strip_visuals: bool) -> Array:
 	_expect(player_position.x > 0.5 and enemy_position.x < enemy_before_input.x,
 		"player moves and enemy pursues with visual removal set to %s" % strip_visuals)
 	player.sword.damage = 20.0
-	player.attack_with_sword(attacks)
+	var camera := combat.get_node("GameCamera") as Camera3D
+	var aim := camera.unproject_position(player.global_position + Vector3.RIGHT * 3.0)
+	player.attack_with_sword(attacks, aim)
 	if attacks.get_child_count() != 1:
 		combat.queue_free()
 		await process_frame
@@ -520,10 +601,11 @@ func _run_enemy_strike_case(dodge: bool) -> bool:
 	var contact := player.move_and_collide(Vector3.FORWARD, false)
 	_expect(contact != null and contact.get_collider() == enemy,
 		"player movement makes physical contact with the preparing enemy")
-	for tick in range(10):
+	for tick in range(20):
 		await physics_frame
-	_expect(not strike.hitbox.monitoring and health.current_health == health.max_health,
-		"attack preparation and physical proximity cause no damage")
+	_expect(is_equal_approx(strike.preparation, 0.45) and not strike.hitbox.monitoring
+		and health.current_health == health.max_health,
+		"0.45-second preparation and physical proximity cause no damage")
 	player.position = Vector3.BACK * 1.25
 	if dodge:
 		player.position.x = 2.0
@@ -605,9 +687,8 @@ func _test_run_lifecycle() -> bool:
 	var defeated_label := run.get_node("HUD/Stats/Readout/Defeated") as Label
 	_expect(run.defeated == 1 and defeated_label.text.ends_with("1"),
 		"enemy death updates both the run's defeat count and HUD")
-	var attack_event := InputEventAction.new()
-	attack_event.action = &"test_attack"
-	attack_event.pressed = true
+	var camera := world.get_node("GameCamera") as Camera3D
+	var attack_event := _left_click(camera.unproject_position(player.global_position + Vector3.LEFT * 3.0))
 	run._unhandled_input(attack_event)
 	_expect(attacks.get_child_count() == 1 and attacks.get_child(0) is SlashAttack,
 		"playable run routes the manual sword action to the run attack container")
