@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://actors/player/Player.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://presentation/arena/arena_visual.tscn" id="2_arena"]
+[ext_resource type="Script" path="res://components/game_follow.gd" id="3_camera"]
+
+[sub_resource type="BoxShape3D" id="Floor"]
+size = Vector3(40, 0.2, 40)
+
+[sub_resource type="BoxShape3D" id="Wall"]
+size = Vector3(42, 2.5, 1)
+
+[sub_resource type="StandardMaterial3D" id="BoundaryMaterial"]
+albedo_color = Color(0.24, 0.30, 0.35, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="BoundaryMesh"]
+material = SubResource("BoundaryMaterial")
+size = Vector3(41, 0.6, 1)
+
+[node name="World" type="Node3D"]
+
+[node name="ArenaVisuals" parent="." instance=ExtResource("2_arena")]
+
+[node name="BoundaryVisuals" type="Node3D" parent="."]
+
+[node name="North" type="MeshInstance3D" parent="BoundaryVisuals"]
+position = Vector3(0, 0.3, -20.5)
+mesh = SubResource("BoundaryMesh")
+
+[node name="South" type="MeshInstance3D" parent="BoundaryVisuals"]
+position = Vector3(0, 0.3, 20.5)
+mesh = SubResource("BoundaryMesh")
+
+[node name="East" type="MeshInstance3D" parent="BoundaryVisuals"]
+position = Vector3(20.5, 0.3, 0)
+rotation = Vector3(0, 1.5707963, 0)
+mesh = SubResource("BoundaryMesh")
+
+[node name="West" type="MeshInstance3D" parent="BoundaryVisuals"]
+position = Vector3(-20.5, 0.3, 0)
+rotation = Vector3(0, 1.5707963, 0)
+mesh = SubResource("BoundaryMesh")
+
+[node name="ArenaCollision" type="StaticBody3D" parent="."]
+collision_mask = 6
+
+[node name="Floor" type="CollisionShape3D" parent="ArenaCollision"]
+position = Vector3(0, -0.1, 0)
+shape = SubResource("Floor")
+
+[node name="North" type="CollisionShape3D" parent="ArenaCollision"]
+position = Vector3(0, 0.75, -20.5)
+shape = SubResource("Wall")
+
+[node name="South" type="CollisionShape3D" parent="ArenaCollision"]
+position = Vector3(0, 0.75, 20.5)
+shape = SubResource("Wall")
+
+[node name="East" type="CollisionShape3D" parent="ArenaCollision"]
+position = Vector3(20.5, 0.75, 0)
+rotation = Vector3(0, 1.5707963, 0)
+shape = SubResource("Wall")
+
+[node name="West" type="CollisionShape3D" parent="ArenaCollision"]
+position = Vector3(-20.5, 0.75, 0)
+rotation = Vector3(0, 1.5707963, 0)
+shape = SubResource("Wall")
+
+[node name="Attacks" type="Node3D" parent="."]
+
+[node name="Enemies" type="Node3D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+
+[node name="GameCamera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
+position = Vector3(0, 18, 18)
+rotation = Vector3(-0.785398, 0, 0)
+current = true
+fov = 34.0
+script = ExtResource("3_camera")
+target = NodePath("../Player")

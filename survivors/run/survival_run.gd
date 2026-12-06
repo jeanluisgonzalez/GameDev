@@ -1,0 +1,143 @@
+class_name SurvivalRun
+extends Node3D
+
+const WORLD := preload("res://run/run_world.tscn")
+const SKELETON := preload("res://actors/enemies/skeleton_minion/SkeletonMinion.tscn")
+const SPAWN_LIMIT := 19.0
+const SPAWN_DIRECTIONS := 16
+
+@export_range(0.1, 15.0, 0.1, "or_greater") var spawn_interval: float = 2.0
+@export_range(2.0, 16.0, 0.5) var spawn_distance: float = 8.0
+
+var survival_time: float = 0.0
+var defeated: int = 0
+var _spawn_left: float
+var _last_second: int = -1
+var _running: bool = false
+var _restart_pending: bool = false
+var _rng: RandomNumberGenerator
+
+var _world: Node3D
+var _player: PlayerController
+var _health: HealthComponent
+var _enemies: Node3D
+var _attacks: Node3D
+
+@onready var _health_label: Label = $HUD/Stats/Readout/Health
+@onready var _time_label: Label = $HUD/Stats/Readout/Time
+@onready var _defeated_label: Label = $HUD/Stats/Readout/Defeated
+@onready var _summary: ColorRect = $HUD/Summary
+@onready var _summary_result: Label = $HUD/Summary/Center/Card/Content/Result
+@onready var _restart_button: Button = $HUD/Summary/Center/Card/Content/Restart
+
+
+func _ready() -> void:
+	_restart_button.pressed.connect(request_restart)
+	_start_run()
+
+
+func _physics_process(delta: float) -> void:
+	if not _running:
+		return
+	survival_time += delta
+	var elapsed := int(survival_time)
+	if elapsed != _last_second:
+		_last_second = elapsed
+		_time_label.text = "SURVIVED  %s" % _format_time(elapsed)
+
+	_spawn_left -= delta
+	if _spawn_left <= 0.0:
+		_spawn_left += spawn_interval
+		_spawn_enemy()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"restart_run"):
+		request_restart()
+	elif _running and event.is_action_pressed(&"test_attack"):
+		_player.attack_with_sword(_attacks)
+
+
+func request_restart() -> void:
+	if _restart_pending:
+		return
+	_restart_pending = true
+	_running = false
+	_start_run.call_deferred()
+
+
+func _start_run() -> void:
+	if is_instance_valid(_world):
+		remove_child(_world)
+		_world.queue_free()
+
+	survival_time = 0.0
+	defeated = 0
+	_spawn_left = spawn_interval
+	_last_second = 0
+	_rng = RandomNumberGenerator.new()
+	_rng.randomize()
+
+	_world = WORLD.instantiate() as Node3D
+	add_child(_world)
+	_player = _world.get_node("Player") as PlayerController
+	_health = _player.get_node("HealthComponent") as HealthComponent
+	_enemies = _world.get_node("Enemies") as Node3D
+	_attacks = _world.get_node("Attacks") as Node3D
+	_health.health_changed.connect(_update_health)
+	_health.died.connect(_end_run)
+
+	_summary.hide()
+	_summary_result.text = ""
+	_update_health(_health.current_health, _health.max_health)
+	_time_label.text = "SURVIVED  00:00"
+	_defeated_label.text = "DEFEATED  0"
+	_restart_pending = false
+	_running = true
+
+
+func _spawn_enemy() -> void:
+	var start_angle := _rng.randf_range(0.0, TAU)
+	for index in range(SPAWN_DIRECTIONS):
+		var angle := start_angle + TAU * index / SPAWN_DIRECTIONS
+		var offset := Vector3(cos(angle), 0.0, sin(angle)) * spawn_distance
+		var location := _player.global_position + offset
+		if absf(location.x) > SPAWN_LIMIT or absf(location.z) > SPAWN_LIMIT:
+			continue
+
+		var enemy := SKELETON.instantiate() as SkeletonMinion
+		enemy.position = _enemies.to_local(location)
+		enemy.target = _player
+		enemy.attack_parent = _attacks
+		var health := enemy.get_node("HealthComponent") as HealthComponent
+		health.died.connect(_on_enemy_defeated)
+		_enemies.add_child(enemy)
+		return
+
+
+func _on_enemy_defeated() -> void:
+	if not _running:
+		return
+	defeated += 1
+	_defeated_label.text = "DEFEATED  %d" % defeated
+
+
+func _update_health(current: float, maximum: float) -> void:
+	_health_label.text = "HEALTH  %d / %d" % [ceili(current), ceili(maximum)]
+
+
+func _end_run() -> void:
+	if not _running:
+		return
+	_running = false
+	_player.set_physics_process(false)
+	_player.velocity = Vector3.ZERO
+	_world.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
+	_summary_result.text = "Survived %s\nEnemies defeated  %d" % [_format_time(int(survival_time)), defeated]
+	_summary.show()
+	_restart_button.grab_focus()
+
+
+func _format_time(seconds: int) -> String:
+	@warning_ignore("integer_division")
+	return "%02d:%02d" % [seconds / 60, seconds % 60]

@@ -8,7 +8,7 @@ Scope follows the [game design](GAME_DESIGN.md). Follow the technical developmen
 | WP-01 · Combat Foundation | Fix health and hitbox regressions where demonstrated. Add executable checks. | Complete. The combat regression suite passed all 32 assertions, including both hitbox modes, health boundaries, and a single death notification. All three smoke scenes passed, and the project owner confirmed successful playtesting. |
 | WP-02 · Attack Architecture | Explicit attack ownership and transforms. Execute weapons independently of models. | Complete. All 61 combat regression assertions and three smoke scenes passed. The project owner approved the forward-moving sword slash after playtesting. |
 | WP-03 · Procedural Presentation | Optional presentation, bounded enemy cleanup, and minimal native placeholders. | Complete. All 76 regression assertions and three smoke scenes passed. The project owner approved the placeholder presentation after playtesting. |
-| WP-04 · Playable Run | Automatic and manual combat foundations, continuous configurable spawning, enemy damage, weapon selection flow, death and retry. Add enemy archetypes incrementally. | After WP-03. A run can start, sustain combat, end on death, and restart voluntarily. Agree the control experiment before binding manual actions. |
+| WP-04 · Playable Run | Bounded arena, manual sword, constant configurable skeleton spawning, directional enemy attacks, HUD, death summary, and restart. | After WP-03. Verify enemy strikes, complete run reset, and human playtesting before integration. |
 | WP-05 · Power Scaling | Complete sword and bow support, collectible XP, levels, three upgrade choices, and runtime combat stats. | Builds on WP-04. Both weapons can coexist with independent cooldowns. Choices produce visible power growth and reset on retry. |
 | WP-06 · Performance Validation | Representative workloads, churn and recovery checks, and measured optimization where justified. | Start pursuit measurements after WP-03. Full combat measurements use WP-04–05. Record hardware, workload, timings, and population recovery. |
 | WP-07 · Game Feel and Playtesting | Readability, combat feedback, temporary audio, balancing, and replayability checks. | Improve incrementally during earlier packages. Use repeated playable runs to assess the design validation criteria. |
@@ -32,7 +32,7 @@ P0 is prerequisite work. P1 belongs in the prototype. P2 follows gameplay valida
 | TD-011 | P2 | A test scratch scene and an animation resource with no known authored reference are tracked. Verify their purpose and obtain separate approval for any removal. |
 | TD-012 | P0 | Closed in WP-00 through human review and integration of the foundation. Install additional external skills incrementally as needed. Defer custom project skills until recurring needs justify them. |
 
-The playable run, automatic weapons, enemy damage, XP, and upgrades are new features. Their completion is tracked in WP-04–05.
+WP-04 establishes the manual sword survival loop. WP-05 adds power scaling. Weapon selection, additional enemy archetypes, and automatic attack experiments remain outside WP-04.
 
 ## Risks and decisions
 

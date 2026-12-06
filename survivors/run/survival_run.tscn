@@ -1,0 +1,105 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://run/survival_run.gd" id="1_run"]
+
+[sub_resource type="StyleBoxFlat" id="HudPanel"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0.035, 0.057, 0.08, 0.92)
+border_width_bottom = 2
+border_color = Color(0.32, 0.62, 0.60, 1)
+
+[sub_resource type="StyleBoxFlat" id="SummaryPanel"]
+content_margin_left = 32.0
+content_margin_top = 24.0
+content_margin_right = 32.0
+content_margin_bottom = 24.0
+bg_color = Color(0.042, 0.068, 0.091, 1)
+border_width_top = 3
+border_color = Color(0.82, 0.50, 0.25, 1)
+
+[node name="SurvivalRun" type="Node3D"]
+script = ExtResource("1_run")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Stats" type="PanelContainer" parent="HUD"]
+offset_left = 16.0
+offset_top = 16.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("HudPanel")
+
+[node name="Readout" type="VBoxContainer" parent="HUD/Stats"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Health" type="Label" parent="HUD/Stats/Readout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.61, 0.92, 0.85, 1)
+theme_override_font_sizes/font_size = 21
+text = "HEALTH  100 / 100"
+
+[node name="Time" type="Label" parent="HUD/Stats/Readout"]
+layout_mode = 2
+text = "SURVIVED  00:00"
+
+[node name="Defeated" type="Label" parent="HUD/Stats/Readout"]
+layout_mode = 2
+text = "DEFEATED  0"
+
+[node name="Controls" type="Label" parent="HUD"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -47.0
+offset_bottom = -15.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.90, 0.95, 0.98, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 8
+text = "WASD  Move   ·   SPACE  Slash   ·   R  Restart"
+horizontal_alignment = 1
+
+[node name="Summary" type="ColorRect" parent="HUD"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.024, 0.041, 0.066, 0.76)
+
+[node name="Center" type="CenterContainer" parent="HUD/Summary"]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="HUD/Summary/Center"]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("SummaryPanel")
+
+[node name="Content" type="VBoxContainer" parent="HUD/Summary/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="HUD/Summary/Center/Card/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.77, 0.51, 1)
+theme_override_font_sizes/font_size = 25
+text = "Run ended"
+horizontal_alignment = 1
+
+[node name="Result" type="Label" parent="HUD/Summary/Center/Card/Content"]
+layout_mode = 2
+horizontal_alignment = 1
+
+[node name="Restart" type="Button" parent="HUD/Summary/Center/Card/Content"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Restart run"

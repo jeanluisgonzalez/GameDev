@@ -6,6 +6,8 @@ const HITBOX_SCENE := preload("res://components/hitbox/HitboxComponent.tscn")
 const SWORD_SCENE := preload("res://weapons/melee/Sword.tscn")
 const PLAYER_SCENE := preload("res://actors/player/Player.tscn")
 const COMBAT_SCENE := preload("res://tests/combat_test.tscn")
+const RUN_SCENE := preload("res://run/survival_run.tscn")
+const SKELETON_SCENE := preload("res://actors/enemies/skeleton_minion/SkeletonMinion.tscn")
 const ENEMY_HURTBOX_LAYER := 1 << 4
 const PLAYER_HURTBOX_LAYER := 1 << 3
 const OUTSIDE := Vector3(8.0, 0.0, 0.0)
@@ -31,6 +33,9 @@ func _initialize() -> void:
 		_test_slash_wave,
 		_test_presentation_parity,
 		_test_death_with_paused_presentation,
+		_test_enemy_strike,
+		_test_enemy_strike_dodge,
+		_test_run_lifecycle,
 	]
 	for test_case in cases:
 		_fixture = Node3D.new()
@@ -481,4 +486,159 @@ func _test_death_with_paused_presentation() -> bool:
 		"paused presentation stays in its initial pose during the cleanup delay")
 	await create_timer(0.42).timeout
 	_expect(not is_instance_valid(enemy), "enemy cleanup completes while the death tween is paused")
+	return true
+
+
+func _test_enemy_strike() -> bool:
+	return await _run_enemy_strike_case(false)
+
+
+func _test_enemy_strike_dodge() -> bool:
+	return await _run_enemy_strike_case(true)
+
+
+func _run_enemy_strike_case(dodge: bool) -> bool:
+	var attacks := Node3D.new()
+	_fixture.add_child(attacks)
+	var player := PLAYER_SCENE.instantiate() as PlayerController
+	player.position = Vector3.BACK * 1.25
+	_fixture.add_child(player)
+	var health := player.get_node("HealthComponent") as HealthComponent
+	var enemy := SKELETON_SCENE.instantiate() as SkeletonMinion
+	enemy.get_node("Visuals").free()
+	enemy.target = player
+	enemy.attack_parent = attacks
+	_fixture.add_child(enemy)
+
+	await _settle_overlaps()
+	_expect(attacks.get_child_count() == 1 and enemy.velocity.is_zero_approx(),
+		"enemy stops and creates a run-owned warning in attack range")
+	if attacks.get_child_count() != 1:
+		return true
+	var strike := attacks.get_child(0) as EnemyStrike
+	var pose := strike.global_transform
+	var contact := player.move_and_collide(Vector3.FORWARD, false)
+	_expect(contact != null and contact.get_collider() == enemy,
+		"player movement makes physical contact with the preparing enemy")
+	for tick in range(10):
+		await physics_frame
+	_expect(not strike.hitbox.monitoring and health.current_health == health.max_health,
+		"attack preparation and physical proximity cause no damage")
+	player.position = Vector3.BACK * 1.25
+	if dodge:
+		player.position.x = 2.0
+
+	for tick in range(24):
+		await physics_frame
+		if not is_instance_valid(strike) or strike.hitbox.monitoring:
+			break
+	_expect(is_instance_valid(strike) and strike.hitbox.monitoring
+		and strike.global_transform.is_equal_approx(pose),
+		"active strike uses the direction and position captured during preparation")
+	await _settle_overlaps()
+	_expect(health.current_health == (100.0 if dodge else 95.0),
+		"directional strike is avoidable or applies exactly five damage when in range")
+	if not dodge:
+		player.position.x = 2.0
+		for tick in range(2):
+			await physics_frame
+		player.position.x = 0.0
+		for tick in range(2):
+			await physics_frame
+		_expect(is_instance_valid(strike) and strike.hitbox.overlaps_area(
+			player.get_node("HurtboxComponent") as Area3D) and health.current_health == 95.0,
+			"re-entering the same active strike does not deal damage twice")
+
+	for tick in range(18):
+		await physics_frame
+		if not is_instance_valid(strike):
+			break
+	var recovery_start := enemy.position
+	player.position = Vector3(0.0, 0.0, 3.0)
+	for tick in range(12):
+		await physics_frame
+	_expect(not is_instance_valid(strike) and enemy.position.is_equal_approx(recovery_start),
+		"attack expires and enemy stays still during recovery")
+	for tick in range(24):
+		await physics_frame
+	_expect(enemy.position.z > recovery_start.z + 0.1, "enemy resumes pursuit after recovery")
+	return true
+
+
+func _test_run_lifecycle() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.spawn_interval = 0.2
+	_fixture.add_child(run)
+	var world := run.get_node("World") as Node3D
+	var player := world.get_node("Player") as PlayerController
+	var health := player.get_node("HealthComponent") as HealthComponent
+	var enemies := world.get_node("Enemies") as Node3D
+	var attacks := world.get_node("Attacks") as Node3D
+	var summary := run.get_node("HUD/Summary") as ColorRect
+
+	player.position = Vector3(18.5, 0.0, 18.5)
+	await _settle_overlaps()
+	var wall_hit := player.move_and_collide(Vector3.RIGHT * 4.0, true)
+	_expect(wall_hit != null and wall_hit.get_collider() == world.get_node("ArenaCollision"),
+		"arena boundary blocks the player")
+	_expect(enemies.get_child_count() == 0, "run starts with a fresh spawn countdown")
+	for tick in range(20):
+		await physics_frame
+		if enemies.get_child_count() > 0:
+			break
+	_expect(enemies.get_child_count() == 1, "configurable cadence spawns a skeleton")
+	if enemies.get_child_count() == 0:
+		return true
+	var enemy := enemies.get_child(0) as SkeletonMinion
+	var distance := enemy.global_position.distance_to(player.global_position)
+	_expect(absf(distance - run.spawn_distance) < 0.25 and absf(enemy.position.x) <= 19.0
+		and absf(enemy.position.z) <= 19.0 and enemy.target == player and enemy.attack_parent == attacks,
+		"spawning near an arena corner keeps the intended distance and injects run ownership")
+	for tick in range(20):
+		await physics_frame
+		if enemies.get_child_count() >= 2:
+			break
+	_expect(enemies.get_child_count() >= 2 and run.survival_time > run.spawn_interval,
+		"spawning continues at the configured cadence while survival time advances")
+
+	enemy.health_component.take_damage(20.0)
+	var defeated_label := run.get_node("HUD/Stats/Readout/Defeated") as Label
+	_expect(run.defeated == 1 and defeated_label.text.ends_with("1"),
+		"enemy death updates both the run's defeat count and HUD")
+	var attack_event := InputEventAction.new()
+	attack_event.action = &"test_attack"
+	attack_event.pressed = true
+	run._unhandled_input(attack_event)
+	_expect(attacks.get_child_count() == 1 and attacks.get_child(0) is SlashAttack,
+		"playable run routes the manual sword action to the run attack container")
+	health.take_damage(100.0)
+	var ended_at := run.survival_time
+	await _settle_overlaps()
+	var result := summary.get_node("Center/Card/Content/Result") as Label
+	var health_label := run.get_node("HUD/Stats/Readout/Health") as Label
+	_expect(summary.visible and not player.is_physics_processing()
+		and world.process_mode == Node.PROCESS_MODE_DISABLED and run.survival_time == ended_at
+		and result.text.ends_with("1") and health_label.text == "HEALTH  0 / 100",
+		"player death freezes the run and shows its final health and defeat count")
+	var restart_button := summary.get_node("Center/Card/Content/Restart") as Button
+	restart_button.pressed.emit()
+	await _settle_overlaps()
+	_expect(not is_instance_valid(world) and not is_instance_valid(attacks) and not is_instance_valid(enemy),
+		"restarting after death frees the old world, attacks, and enemies")
+	var fresh := run.get_node("World") as Node3D
+	var fresh_player := fresh.get_node("Player") as PlayerController
+	var fresh_health := fresh_player.get_node("HealthComponent") as HealthComponent
+	_expect(not summary.visible and run.defeated == 0 and run.survival_time < run.spawn_interval
+		and fresh_health.current_health == fresh_health.max_health
+		and fresh_player.position.is_zero_approx() and fresh_player.sword.attack_cooldown.is_stopped()
+		and fresh.get_node("Enemies").get_child_count() == 0,
+		"restart restores health, position, cooldown, clock, count, and initial spawn delay")
+
+	var restart_event := InputEventAction.new()
+	restart_event.action = &"restart_run"
+	restart_event.pressed = true
+	run._unhandled_input(restart_event)
+	await _settle_overlaps()
+	_expect(not is_instance_valid(fresh) and not summary.visible,
+		"restart action also replaces a live run")
 	return true

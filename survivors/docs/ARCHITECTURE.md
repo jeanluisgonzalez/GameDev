@@ -2,7 +2,7 @@
 
 ## Current foundation
 
-Godot 4.7.2, GDScript, Forward+, and Jolt on Windows. The project uses component-based scene composition. The manual combat scene wires a player, follow camera, skeleton, and a run-owned `Attacks` container. Health, hitbox, and hurtbox are reusable. The manual scenes use native Godot meshes, materials, and shaders for presentation.
+Godot 4.7.2, GDScript, Forward+, and Jolt on Windows. The project uses component-based scene composition. The main scene is `run/survival_run.tscn`. Health, hitbox, and hurtbox are reusable. The playable run and manual test scenes use native Godot meshes, materials, and shaders for presentation.
 
 ## Target ownership
 
@@ -24,6 +24,10 @@ The player maintains gameplay facing and supplies a world origin and direction. 
 The slash scene exposes travel speed, duration, arc angle, inner and outer radii, and hit height. Keep the outer radius greater than the inner radius. Convex segments approximate the curved area under one HitboxComponent, so they share single-hit history. The slash effect uses the same radii and arc angle and moves with the hitbox under the slash root. The held sword model and slash effect have no role in damage or cleanup.
 
 Actor scenes attach replaceable presentation children. Scene-local signals let those children follow gameplay facing and respond to enemy death. Presentation reads motion for idle and stride animation. Enemy death stops pursuit, defers collision and hurtbox shutdown, and frees the actor on a 0.45-second gameplay timer. The presentation collapse has its own duration. Arena lighting and meshes are separate from the ground collision. The existing KayKit files remain available for reference.
+
+The survival run owns spawn cadence, elapsed time, defeat count, and the HUD. Its replaceable world contains the arena collision, player, enemies, and attacks. Restart replaces the world and resets the counters and spawn schedule. Death stops the run clock and freezes the world while the summary stays interactive.
+
+Spawned skeletons receive the current player and attack container. They stop to commit a direction and spawn a warning, then briefly enable a single-hit strike against the player hurtbox before recovering. The warning and active flash use the strike footprint. Gameplay phase changes come from physics, and killing a skeleton during preparation cancels its pending strike.
 
 ## Verification
 

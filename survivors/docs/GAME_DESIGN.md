@@ -16,6 +16,8 @@ Creative references are Vampire Survivors for builds and power growth, Risk of R
 - Collectible XP, level progression, and three upgrade choices per level. Weapon and character upgrades reset on a new run.
 - Start with weapon selection and play until death or voluntary restart. There is no mandatory time limit. Elapsed time can be recorded for playtesting without changing difficulty.
 
+WP-04 starts directly with the manual sword and one continuously spawning skeleton type at constant difficulty. Skeletons pause to telegraph a directional strike that the player can dodge, then recover. Physical contact alone deals no damage. The HUD shows health, survival time, and defeated enemies. The player can restart during the run or from the death summary. Weapon selection and the broader hybrid combat experiment remain later work.
+
 ## Art direction
 
 **3D Pixelated Mythological Dark Fantasy.** Valheim is the primary visual and technical reference for low-poly geometry, pixelated textures on 3D surfaces, and atmospheric lighting. Use ancient mythological forms, strong silhouettes, and high contrast between gameplay and background. Native Godot placeholders are the default. Prioritize readable attacks, satisfying feedback, and replaceable assets.

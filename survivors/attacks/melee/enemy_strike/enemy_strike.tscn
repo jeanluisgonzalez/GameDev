@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://attacks/melee/enemy_strike/enemy_strike.gd" id="1_strike"]
+[ext_resource type="PackedScene" path="res://components/hitbox/HitboxComponent.tscn" id="2_hitbox"]
+[ext_resource type="Script" path="res://attacks/melee/enemy_strike/strike_visuals.gd" id="3_visuals"]
+
+[node name="EnemyStrike" type="Node3D"]
+script = ExtResource("1_strike")
+
+[node name="HitboxComponent" parent="." instance=ExtResource("2_hitbox")]
+collision_layer = 64
+collision_mask = 8
+monitoring = false
+hit_once_per_target = true
+
+[node name="Visuals" type="MeshInstance3D" parent="."]
+cast_shadow = 0
+script = ExtResource("3_visuals")
