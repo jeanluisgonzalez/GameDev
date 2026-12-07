@@ -8,13 +8,13 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_jnuck"]
 render_priority = 0
 shader = ExtResource("2_qkmsx")
-shader_parameter/slash_color = Color(0.29, 0.81, 0.74, 1)
-shader_parameter/edge_softness = 0.4
-shader_parameter/emission_strength = 0.5
+shader_parameter/slash_color = Color(0.74, 0.87, 0.98, 1)
+shader_parameter/base_opacity = 0.62
+shader_parameter/edge_intensity = 0.95
+shader_parameter/trail_intensity = 0.34
 shader_parameter/opacity = 1.0
 
-[sub_resource type="TorusMesh" id="TorusMesh_6dws0"]
-ring_segments = 16
+[sub_resource type="PlaneMesh" id="WindSheet"]
 
 [node name="SlashAttack" type="Node3D" unique_id=1706040388]
 script = ExtResource("1_e7bas")
@@ -23,9 +23,9 @@ script = ExtResource("1_e7bas")
 script = ExtResource("4_visuals")
 
 [node name="SlashMesh" type="MeshInstance3D" parent="Visuals" unique_id=945422367]
-transform = Transform3D(1, 0, 0, 0, 0.15, 0, 0, 0, 1, 0, 0.9, 0)
+cast_shadow = 0
 material_override = SubResource("ShaderMaterial_jnuck")
-mesh = SubResource("TorusMesh_6dws0")
+mesh = SubResource("WindSheet")
 
 [node name="HitboxComponent" parent="." unique_id=1269189048 instance=ExtResource("2_e338o")]
 collision_layer = 32

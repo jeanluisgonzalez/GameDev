@@ -7,9 +7,8 @@ func _ready() -> void:
 	var slash := get_parent() as SlashAttack
 	var material := slash_mesh.material_override.duplicate() as ShaderMaterial
 	slash_mesh.material_override = material
-	var mesh := slash_mesh.mesh.duplicate() as TorusMesh
-	mesh.inner_radius = slash.inner_radius
-	mesh.outer_radius = slash.outer_radius
+	var mesh := slash_mesh.mesh.duplicate() as PlaneMesh
+	mesh.size = Vector2.ONE * slash.outer_radius * 2.0
 	slash_mesh.mesh = mesh
 	slash_mesh.position.y = slash.hit_height * 0.5
 	material.set_shader_parameter("arc_degrees", slash.arc_degrees)

@@ -21,7 +21,7 @@ const TITLES := ["Power", "Expansion", "Haste", "Echo"]
 @export_range(0.0, 1.0, 0.01) var echo_initial_frequency: float = 0.10
 @export_range(0.0, 1.0, 0.01) var echo_frequency_per_upgrade: float = 0.05
 @export_range(2, 5) var echo_wave_count: int = 2
-@export_range(0.0, 180.0, 1.0) var echo_fan_degrees: float = 24.0
+@export_range(0.02, 2.0, 0.01) var echo_repeat_delay: float = 0.12
 
 
 func max_level(kind: int) -> int:
@@ -50,7 +50,7 @@ func describe(kind: int, level: int) -> String:
 			return "+%d%% attack size" % roundi(expansion_per_level * level * 100.0)
 		Kind.HASTE:
 			return "+%d%% attack frequency" % roundi(haste_per_level * level * 100.0)
-	return "%d waves · %d%% damage per hit · +%d%% frequency" % [
+	return "%d sequential waves · %d%% damage per hit · +%d%% frequency" % [
 		wave_count(level), roundi(echo_damage_factor(level) * 100.0),
 		roundi(echo_frequency_bonus(level) * 100.0),
 	]

@@ -46,6 +46,7 @@ func _initialize() -> void:
 		_test_leveling_hud_and_reset,
 		_test_resonance_limits,
 		_test_resonant_slash,
+		_test_echo_fast_attacks,
 		_test_exhausted_resonance_rewards,
 	]
 	for test_case in cases:
@@ -1039,36 +1040,70 @@ func _test_resonant_slash() -> bool:
 	_fixture.add_child(sword)
 	var attacks := Node3D.new()
 	_fixture.add_child(attacks)
-	var headings: Array[Vector3] = []
+	var waves: Array[SlashAttack] = []
 	var target := _add_health(40.0)
 	_add_hurtbox(target, Vector3.BACK * 1.2, ENEMY_HURTBOX_LAYER)
-	var left := _add_health(40.0)
-	_add_hurtbox(left, Vector3(-1.8, 0, 1.7), ENEMY_HURTBOX_LAYER)
-	var right := _add_health(40.0)
-	_add_hurtbox(right, Vector3(1.8, 0, 1.7), ENEMY_HURTBOX_LAYER)
 	attacks.child_entered_tree.connect(func(child: Node) -> void:
 		if child is SlashAttack:
-			headings.append(child.global_basis.z)
+			waves.append(child)
 	)
 	var slash := sword.attack(attacks, Vector3.ZERO, Vector3.BACK)
 	_expect(slash != null and is_equal_approx(sword.attack_cooldown.wait_time, (1.0 / 0.75) / 1.10),
 		"Echo's frequency bonus applies to the revised base cooldown")
-	_expect(headings.size() == 2 and headings[0].is_equal_approx(Vector3.BACK.rotated(Vector3.UP, deg_to_rad(-12.0)))
-		and headings[1].is_equal_approx(Vector3.BACK.rotated(Vector3.UP, deg_to_rad(12.0))),
-		"Echo launches two simultaneous waves centered on aim with 24 degrees of separation")
-	var mesh := (slash.get_node("Visuals/SlashMesh") as MeshInstance3D).mesh as TorusMesh
+	_expect(waves.size() == 1 and slash.global_basis.z.is_equal_approx(Vector3.BACK),
+		"Echo emits only the first wave at the captured heading immediately")
+	var mesh := (slash.get_node("Visuals/SlashMesh") as MeshInstance3D).mesh as PlaneMesh
 	_expect(is_equal_approx(slash.outer_radius, 1.24 * 1.15)
-		and is_equal_approx(mesh.outer_radius, slash.outer_radius)
+		and is_equal_approx(mesh.size.x, slash.outer_radius * 2.0)
 		and is_equal_approx(slash.hit_height, 1.44 * 1.15),
 		"Expansion scales the attack dimensions and matching visual")
 	var wave_damage := 7.0 * 1.25 * 0.55
 	_expect(is_equal_approx(slash.damage, wave_damage), "Power and Echo set per-wave damage")
 	sword.queue_free()
+	for tick in range(5):
+		await physics_frame
+	_expect(waves.size() == 1, "Echo does not repeat before the configured delay")
+	for tick in range(5):
+		await physics_frame
+	_expect(waves.size() == 2 and waves[1].global_basis.z.is_equal_approx(Vector3.BACK)
+		and is_equal_approx(waves[1].damage, wave_damage)
+		and is_equal_approx(waves[1].outer_radius, slash.outer_radius),
+		"the delayed wave retains heading and effective stats after weapon removal")
 	await create_timer(0.40).timeout
-	_expect(is_equal_approx(target.current_health, 40.0 - 2.0 * wave_damage)
-		and is_equal_approx(left.current_health, 40.0 - wave_damage)
-		and is_equal_approx(right.current_health, 40.0 - wave_damage),
-		"central overlap deals two hits and each lateral target takes one hit")
+	_expect(is_equal_approx(target.current_health, 40.0 - 2.0 * wave_damage),
+		"each sequential wave independently damages the same target once")
+	return true
+
+
+func _test_echo_fast_attacks() -> bool:
+	var rules := SlashResonanceRules.new()
+	var build := SlashResonances.new(rules)
+	build.select(SlashResonanceRules.Kind.ECHO)
+	build.select(SlashResonanceRules.Kind.HASTE)
+	var sword := SWORD_SCENE.instantiate() as Sword
+	sword.cooldown = 0.05
+	sword.resonances = build
+	_fixture.add_child(sword)
+	var attacks := Node3D.new()
+	_fixture.add_child(attacks)
+	var headings: Array[Vector3] = []
+	attacks.child_entered_tree.connect(func(child: Node) -> void:
+		if child is SlashAttack:
+			headings.append(child.global_basis.z)
+	)
+	sword.attack(attacks, Vector3.ZERO, Vector3.BACK)
+	await create_timer(0.065).timeout
+	sword.attack(attacks, Vector3.ZERO, Vector3.RIGHT)
+	_expect(headings.size() == 2, "a fast second attack can start before the first Echo repeats")
+	await create_timer(0.23).timeout
+	_expect(headings.size() == 4 and headings[0].is_equal_approx(Vector3.BACK)
+		and headings[1].is_equal_approx(Vector3.RIGHT) and headings[2].is_equal_approx(Vector3.BACK)
+		and headings[3].is_equal_approx(Vector3.RIGHT), "accepted attacks retain both repeats and their own aim without queuing inputs")
+	sword.attack(attacks, Vector3.ZERO, Vector3.BACK)
+	attacks.queue_free()
+	await create_timer(0.20).timeout
+	_expect(not is_instance_valid(attacks) and headings.size() == 5,
+		"attack container cleanup cancels a repeat that was still pending")
 	return true
 
 
