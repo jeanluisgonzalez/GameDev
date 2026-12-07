@@ -37,6 +37,8 @@ func _initialize() -> void:
 		_test_enemy_strike,
 		_test_enemy_strike_dodge,
 		_test_run_lifecycle,
+		_test_dash_movement,
+		_test_dash_collision_and_damage,
 	]
 	for test_case in cases:
 		_fixture = Node3D.new()
@@ -715,11 +717,94 @@ func _test_run_lifecycle() -> bool:
 		and fresh.get_node("Enemies").get_child_count() == 0,
 		"restart restores health, position, cooldown, clock, count, and initial spawn delay")
 
+	var dash_event := InputEventKey.new()
+	dash_event.physical_keycode = KEY_SHIFT
+	dash_event.location = KEY_LOCATION_LEFT
+	dash_event.pressed = true
+	var dash_label := run.get_node("HUD/Stats/Readout/Dash") as Label
+	run._unhandled_input(dash_event)
+	_expect(fresh_player.dash_recharge_time() > 1.9 and dash_label.text == "DASH  2.0 s",
+		"Left Shift starts dash and the HUD reports recharge")
 	var restart_event := InputEventAction.new()
 	restart_event.action = &"restart_run"
 	restart_event.pressed = true
 	run._unhandled_input(restart_event)
 	await _settle_overlaps()
-	_expect(not is_instance_valid(fresh) and not summary.visible,
-		"restart action also replaces a live run")
+	_expect(not is_instance_valid(fresh) and not summary.visible and dash_label.text == "DASH  READY",
+		"restarting a live run clears dash state and restores its HUD indicator")
+	return true
+
+
+func _test_dash_movement() -> bool:
+	var player := PLAYER_SCENE.instantiate() as PlayerController
+	_fixture.add_child(player)
+	player.set_physics_process(false)
+	var camera := Camera3D.new()
+	_fixture.add_child(camera)
+	camera.position = Vector3(8.0, 10.0, 0.0)
+	camera.look_at(Vector3.ZERO)
+	camera.make_current()
+	var cursor := camera.unproject_position(Vector3.RIGHT * 3.0)
+	var player_visual := player.get_node("Visuals") as Node3D
+	var visual_flash := player_visual.get_node("DashFlash") as MeshInstance3D
+	var origin := player.global_position
+	player._update_aim(camera, cursor)
+	Input.action_press(&"move_forward")
+	Input.action_press(&"move_right")
+	var started := player.try_dash(cursor)
+	Input.action_release(&"move_forward")
+	Input.action_release(&"move_right")
+	_expect(started and visual_flash.visible and player_visual.global_basis.z.is_equal_approx(Vector3.RIGHT),
+		"starting a movement dash gives visual feedback without changing mouse facing")
+	_expect(not player.try_dash(cursor) and player.sword.attack_cooldown.is_stopped(),
+		"dash uses one charge and leaves the sword cooldown available")
+
+	for tick in range(9):
+		player._physics_process(1.0 / 60.0)
+	var diagonal := (Vector3.LEFT + Vector3.FORWARD).normalized()
+	_expect(player.global_position.is_equal_approx(origin + diagonal * 3.0),
+		"dash follows the captured camera-relative diagonal for three meters in 0.15 seconds")
+	_expect(not player.try_dash(cursor), "charge is unavailable after travel until recharge completes")
+
+	player._physics_process(2.0)
+	player.dash_distance = 1.7
+	player.dash_duration = 0.10
+	player.dash_cooldown = 0.55
+	var second_origin := player.global_position
+	cursor = camera.unproject_position(second_origin + Vector3.BACK * 2.0)
+	_expect(player.try_dash(cursor) and is_equal_approx(player.dash_recharge_time(), 0.55),
+		"stationary dash recharges using its configured cooldown")
+	for tick in range(6):
+		player._physics_process(1.0 / 60.0)
+	_expect(player.global_position.is_equal_approx(second_origin + Vector3.BACK * 1.7),
+		"stationary dash samples the projected cursor and uses configured distance and duration")
+	return true
+
+
+func _test_dash_collision_and_damage() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.spawn_interval = 10.0
+	_fixture.add_child(run)
+	var world := run.get_node("World") as Node3D
+	var player := world.get_node("Player") as PlayerController
+	var health := player.get_node("HealthComponent") as HealthComponent
+	player.position = Vector3(18.2, 0.0, 0.0)
+	var enemy_health := _add_health(20.0)
+	_add_hurtbox(enemy_health, Vector3(19.25, 0.0, 0.0), ENEMY_HURTBOX_LAYER)
+	var strike := _add_hitbox(true)
+	strike.collision_mask = 0
+	strike.position = Vector3(20.8, 0.0, 0.0)
+	await _settle_overlaps()
+	Input.action_press(&"move_right")
+	var started := player.try_dash(Vector2.ZERO)
+	Input.action_release(&"move_right")
+	strike.collision_mask = PLAYER_HURTBOX_LAYER
+	await _settle_overlaps()
+	_expect(started and health.current_health == 95.0 and enemy_health.current_health == 20.0,
+		"dash grants no invulnerability and deals no damage to enemy hurtboxes")
+	for tick in range(12):
+		await physics_frame
+	_expect(player.position.x > 19.4 and player.position.x < 19.7
+		and player.dash_recharge_time() > 1.5,
+		"dash stops at the arena wall and still spends its charge")
 	return true

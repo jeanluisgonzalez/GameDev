@@ -30,3 +30,4 @@ collision_layer = 8
 health_component = NodePath("../HealthComponent")
 
 [connection signal="facing_changed" from="." to="Visuals" method="set_facing"]
+[connection signal="dash_started" from="." to="Visuals" method="play_dash"]

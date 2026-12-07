@@ -9,7 +9,8 @@ Scope follows the [game design](GAME_DESIGN.md). Follow the technical developmen
 | WP-02 · Attack Architecture | Explicit attack ownership and transforms. Execute weapons independently of models. | Complete. All 61 combat regression assertions and three smoke scenes passed. The project owner approved the forward-moving sword slash after playtesting. |
 | WP-03 · Procedural Presentation | Optional presentation, bounded enemy cleanup, and minimal native placeholders. | Complete. All 76 regression assertions and three smoke scenes passed. The project owner approved the placeholder presentation after playtesting. |
 | WP-04 · Playable Run | Bounded arena, camera-relative movement, mouse-aimed manual sword, constant skeleton spawning, directional enemy attacks, HUD, death summary, and restart. | Complete. All 119 regression assertions and four smoke runs passed. The project owner passed all functional checks and approved movement, aiming, and enemy attack timing. |
-| WP-05 · Power Scaling | Complete sword and bow support, collectible XP, levels, three upgrade choices, and runtime combat stats. | Builds on WP-04. Both weapons can coexist with independent cooldowns. Choices produce visible power growth and reset on retry. |
+| WP-05.1 · Dash | One-charge mobility skill with directional movement, collision, and an independent cooldown. | Builds on WP-04. Verify movement and mouse fallback, cooldown, vulnerability, and run reset. |
+| WP-05 · Aether and Resonances | Absorb Aether from defeated Abyss creatures. Add configurable Resonance slots to Slash (three) and Dash (two). Start with Power, Expansion, Echo, Haste, and Momentum. | After WP-05.1. Verify that progression fills skill slots and then levels acquired Resonances without a predefined cap. Progression resets on retry. |
 | WP-06 · Performance Validation | Representative workloads, churn and recovery checks, and measured optimization where justified. | Start pursuit measurements after WP-03. Full combat measurements use WP-04–05. Record hardware, workload, timings, and population recovery. |
 | WP-07 · Game Feel and Playtesting | Readability, combat feedback, animation polish, temporary audio, balancing, and replayability checks. | Improve incrementally during earlier packages. Use repeated playable runs to assess the design validation criteria. |
 
@@ -32,7 +33,7 @@ P0 is prerequisite work. P1 belongs in the prototype. P2 follows gameplay valida
 | TD-011 | P2 | A test scratch scene and an animation resource with no known authored reference are tracked. Verify their purpose and obtain separate approval for any removal. |
 | TD-012 | P0 | Closed in WP-00 through human review and integration of the foundation. Install additional external skills incrementally as needed. Defer custom project skills until recurring needs justify them. |
 
-WP-04 establishes the manual sword survival loop. WP-05 adds power scaling. Weapon selection, additional enemy archetypes, and automatic attack experiments remain outside WP-04.
+WP-04 establishes the manual Slash survival loop. WP-05.1 adds Dash. Later WP-05 work implements Aether and Resonances. The initial prototype includes Slash and Dash.
 
 ## Risks and decisions
 

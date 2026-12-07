@@ -8,19 +8,25 @@ Creative references are Vampire Survivors for builds and power growth, Risk of R
 
 ## Approved first prototype
 
-**Move → Fight → Kill enemies → Collect XP → Level up → Select upgrades → Increase power.**
+**Move → Fight → Defeat Abyss creatures → Absorb Aether → Acquire or level Resonances → Increase power.**
 
 - One bounded arena with responsive planar movement and an elevated follow camera.
-- Hybrid combat with player-controlled attack orientation. Choose a starting sword or bow. The sword uses melee slashes and the bow uses ranged projectiles. Both can coexist in one build with independent cooldowns.
-- Continuous configurable spawning. Introduce three basic enemy archetypes incrementally, with simple pursuit and damage, independent health and death, and XP rewards.
-- Collectible XP, level progression, and three upgrade choices per level. Weapon and character upgrades reset on a new run.
-- Start with weapon selection and play until death or voluntary restart. There is no mandatory time limit. Elapsed time can be recorded for playtesting without changing difficulty.
+- The initial skills are Slash for offense and Dash for mobility, with independent cooldowns.
+- Continuous configurable spawning. Defeated Abyss creatures provide Aether for progression.
+- Play until death or voluntary restart. There is no mandatory time limit. Elapsed time can be recorded for playtesting without changing difficulty.
 
 WP-04 starts directly with the manual sword and one continuously spawning skeleton type at constant difficulty. WASD moves relative to the camera at the same speed on diagonals. The player faces the mouse independently of movement, including while idle. Left click swings toward the cursor's projected position at the moment of attack. The player can advance, backpedal, strafe, or move diagonally while aiming and attacking.
 
-Skeletons telegraph a committed directional strike for 0.45 seconds, strike for 0.15 seconds, then recover for 0.5 seconds. Physical contact alone deals no damage. The HUD shows health, survival time, and defeated enemies. The player can restart during the run or from the death summary. Weapon selection and the broader hybrid combat experiment remain later work.
+Skeletons telegraph a committed directional strike for 0.45 seconds, strike for 0.15 seconds, then recover for 0.5 seconds. Physical contact alone deals no damage. The HUD shows health, survival time, and defeated enemies. The player can restart during the run or from the death summary.
 
 The WP-04 playtest passed all functional checks. The project owner found movement, mouse aiming, and manual attacks natural. Skeleton attacks were readable and avoidable, and their timing felt satisfactory. Combat was already enjoyable with the native placeholders. Animation polish can follow in later game-feel work.
+
+## Skills and Aether progression
+
+- **Slash** has three configurable Resonance slots. **Dash** has two. Resonance slots belong to individual skills.
+- The initial Resonance catalog is Power, Expansion, Echo, Haste, and Momentum. Once a skill's slots are occupied, further progression increases the levels of acquired Resonances without a predefined gameplay level cap. Run progression resets on restart.
+- WP-05.1 implements Dash. Left Shift dashes along the current WASD direction, or toward the mouse while stationary. Facing stays mouse-controlled. Dash respects collision and grants neither damage nor invulnerability. Provisional tuning is one charge, 3 meters over 0.15 seconds, and a 2-second cooldown.
+- Aether absorption, leveling, and Resonances are future implementation. Bow and weapon selection are outside the initial prototype.
 
 ## Art direction
 
@@ -29,11 +35,11 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 ## Experimental and open
 
 - **Experimental.** Texture resolution, palette, lighting, shaders, spawn tuning, and performance workloads remain adjustable. See [architecture](ARCHITECTURE.md) for the provisional workloads.
-- **Open design decisions.** The interaction between manual and automatic attacks requires playtesting. Final enemy designs, stats, upgrade values, and progression curves remain open.
+- **Open design decisions.** Final enemy designs, stats, Resonance effects and values, and Aether progression curves remain open.
 
 ## Validation
 
-Playtests should establish whether movement responds promptly, combat is satisfying, sword and bow play distinctly, upgrade choices matter, and power growth is perceptible. Repeated runs should reveal meaningful build choices and remain readable and performant at representative loads.
+Playtests should establish whether movement responds promptly, Slash and Dash work well together, Resonance choices matter, and power growth is perceptible. Repeated runs should reveal meaningful build choices and remain readable and performant at representative loads.
 
 ## Deferred
 

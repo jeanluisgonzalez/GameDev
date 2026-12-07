@@ -26,6 +26,7 @@ var _attacks: Node3D
 @onready var _health_label: Label = $HUD/Stats/Readout/Health
 @onready var _time_label: Label = $HUD/Stats/Readout/Time
 @onready var _defeated_label: Label = $HUD/Stats/Readout/Defeated
+@onready var _dash_label: Label = $HUD/Stats/Readout/Dash
 @onready var _summary: ColorRect = $HUD/Summary
 @onready var _summary_result: Label = $HUD/Summary/Center/Card/Content/Result
 @onready var _restart_button: Button = $HUD/Summary/Center/Card/Content/Restart
@@ -40,6 +41,7 @@ func _physics_process(delta: float) -> void:
 	if not _running:
 		return
 	survival_time += delta
+	_update_dash()
 	var elapsed := int(survival_time)
 	if elapsed != _last_second:
 		_last_second = elapsed
@@ -54,6 +56,9 @@ func _physics_process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"restart_run"):
 		request_restart()
+	elif _running and event.is_action_pressed(&"dash"):
+		if _player.try_dash(get_viewport().get_mouse_position()):
+			_update_dash()
 	elif _running and event is InputEventMouseButton and event.is_action_pressed(&"sword_attack"):
 		_player.attack_with_sword(_attacks, event.position)
 
@@ -92,6 +97,7 @@ func _start_run() -> void:
 	_update_health(_health.current_health, _health.max_health)
 	_time_label.text = "SURVIVED  00:00"
 	_defeated_label.text = "DEFEATED  0"
+	_update_dash()
 	_restart_pending = false
 	_running = true
 
@@ -124,6 +130,11 @@ func _on_enemy_defeated() -> void:
 
 func _update_health(current: float, maximum: float) -> void:
 	_health_label.text = "HEALTH  %d / %d" % [ceili(current), ceili(maximum)]
+
+
+func _update_dash() -> void:
+	var recharge := _player.dash_recharge_time()
+	_dash_label.text = "DASH  %.1f s" % (ceilf(recharge * 10.0) / 10.0) if recharge > 0.0 else "DASH  READY"
 
 
 func _end_run() -> void:

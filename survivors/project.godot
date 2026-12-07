@@ -53,6 +53,12 @@ restart_run={
 ]
 }
 
+dash={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":4194325,"location":1)
+]
+}
+
 [layer_names]
 
 3d_physics/layer_1="World"
