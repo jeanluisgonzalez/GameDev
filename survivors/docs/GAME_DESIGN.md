@@ -20,6 +20,8 @@ WP-04 starts directly with the manual sword and one continuously spawning skelet
 
 Skeletons telegraph a committed directional strike for 0.45 seconds, strike for 0.15 seconds, then recover for 0.5 seconds. Physical contact alone deals no damage. The HUD shows health, survival time, and defeated enemies. The player can restart during the run or from the death summary. Weapon selection and the broader hybrid combat experiment remain later work.
 
+The WP-04 playtest passed all functional checks. The project owner found movement, mouse aiming, and manual attacks natural. Skeleton attacks were readable and avoidable, and their timing felt satisfactory. Combat was already enjoyable with the native placeholders. Animation polish can follow in later game-feel work.
+
 ## Art direction
 
 **3D Pixelated Mythological Dark Fantasy.** Valheim is the primary visual and technical reference for low-poly geometry, pixelated textures on 3D surfaces, and atmospheric lighting. Use ancient mythological forms, strong silhouettes, and high contrast between gameplay and background. Native Godot placeholders are the default. Prioritize readable attacks, satisfying feedback, and replaceable assets.
