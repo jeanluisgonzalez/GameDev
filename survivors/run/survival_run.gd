@@ -69,6 +69,7 @@ func _exit_tree() -> void:
 func _physics_process(delta: float) -> void:
 	if not _running:
 		return
+	_player.update_slash_hold(_attacks)
 	survival_time += delta
 	_update_dash()
 	var elapsed := int(survival_time)
@@ -83,7 +84,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _reward_menu.visible:
+	if _reward_menu.visible or get_tree().paused:
 		return
 	if event.is_action_pressed(&"restart_run"):
 		request_restart()
@@ -91,7 +92,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _player.try_dash(get_viewport().get_mouse_position()):
 			_update_dash()
 	elif _running and event is InputEventMouseButton and event.is_action_pressed(&"sword_attack"):
-		_player.attack_with_sword(_attacks, event.position)
+		_player.start_slash_hold(_attacks, event.position)
 
 
 func request_restart() -> void:

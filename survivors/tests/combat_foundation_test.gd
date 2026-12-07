@@ -39,6 +39,7 @@ func _initialize() -> void:
 		_test_enemy_strike,
 		_test_enemy_strike_dodge,
 		_test_run_lifecycle,
+		_test_slash_hold_input,
 		_test_dash_movement,
 		_test_dash_collision_and_damage,
 		_test_aether_collection,
@@ -765,6 +766,62 @@ func _test_run_lifecycle() -> bool:
 	await _settle_overlaps()
 	_expect(not is_instance_valid(fresh) and not summary.visible and dash_label.text == "DODGE  READY",
 		"restarting a live run clears dash state and restores its HUD indicator")
+	return true
+
+
+func _test_slash_hold_input() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.spawn_interval = 30.0
+	_fixture.add_child(run)
+	var player := run.get_node("World/Player") as PlayerController
+	var health := player.get_node("HealthComponent") as HealthComponent
+	var attacks := run.get_node("World/Attacks")
+	var launches: Array[int] = []
+	attacks.child_entered_tree.connect(func(child: Node) -> void:
+		if child is SlashAttack:
+			launches.append(child.get_instance_id())
+	)
+	player.sword.cooldown = 0.1
+	var press := _left_click(Vector2(200, 120))
+	Input.action_press(&"sword_attack")
+	run._unhandled_input(press)
+	_expect(launches.size() == 1, "press requests Slash immediately")
+	run._unhandled_input(press)
+	_expect(launches.size() == 1, "press during cooldown does not create an extra Slash")
+	await create_timer(0.15).timeout
+	_expect(launches.size() >= 2, "holding requests another Slash when cooldown expires")
+	Input.action_release(&"sword_attack")
+	var released_count := launches.size()
+	await create_timer(0.16).timeout
+	_expect(launches.size() == released_count, "release stops requests and leaves no buffered attack")
+
+	Input.action_press(&"sword_attack")
+	run._unhandled_input(press)
+	run._on_aether_absorbed(9)
+	await _settle_overlaps()
+	var paused_count := launches.size()
+	run._unhandled_input(press)
+	_expect(paused and run._reward_menu.visible and launches.size() == paused_count,
+		"reward selection and pause block held attack input")
+	run._reward_buttons[0].pressed.emit()
+	await create_timer(0.18).timeout
+	_expect(not paused and launches.size() == paused_count, "holding across the reward modal requires a fresh click")
+	Input.action_release(&"sword_attack")
+
+	var echo := SlashResonances.new(run.slash_rules)
+	echo.select(SlashResonanceRules.Kind.ECHO)
+	player.sword.resonances = echo
+	Input.action_press(&"sword_attack")
+	run._unhandled_input(press)
+	Input.action_release(&"sword_attack")
+	await create_timer(0.23).timeout
+	_expect(launches.size() == paused_count + 2, "release preserves the scheduled Echo repeat")
+	health.take_damage(health.max_health)
+	Input.action_press(&"sword_attack")
+	run._unhandled_input(press)
+	await create_timer(0.16).timeout
+	Input.action_release(&"sword_attack")
+	_expect(launches.size() == paused_count + 2, "dead player cannot start or hold Slash")
 	return true
 
 

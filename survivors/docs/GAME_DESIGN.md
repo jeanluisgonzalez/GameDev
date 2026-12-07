@@ -15,7 +15,7 @@ Creative references are Vampire Survivors for builds and power growth, Risk of R
 - Continuous configurable spawning. Defeated Abyss creatures provide Aether for progression.
 - Play until death or voluntary restart. There is no mandatory time limit. Elapsed time can be recorded for playtesting without changing difficulty.
 
-WP-04 starts directly with the manual sword and one continuously spawning skeleton type at constant difficulty. WASD moves relative to the camera at the same speed on diagonals. The player faces the mouse independently of movement, including while idle. Left click swings toward the cursor's projected position at the moment of attack. The player can advance, backpedal, strafe, or move diagonally while aiming and attacking.
+WP-04 starts directly with the manual sword and one continuously spawning skeleton type at constant difficulty. WASD moves relative to the camera at the same speed on diagonals. The player faces the mouse independently of movement, including while idle. Click or hold the left mouse button to Slash toward the cursor. Holding uses the existing cooldown, and releasing leaves any already scheduled Echo waves intact. After reward selection, a fresh click starts a new hold. The player can advance, backpedal, strafe, or move diagonally while aiming and attacking.
 
 Skeletons telegraph a committed directional strike for 0.45 seconds, strike for 0.15 seconds, then recover for 0.5 seconds. Physical contact alone deals no damage. The HUD shows health, survival time, and defeated enemies. The player can restart during the run or from the death summary.
 

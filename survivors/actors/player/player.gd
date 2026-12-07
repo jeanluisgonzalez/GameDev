@@ -14,12 +14,37 @@ const AIM_EPSILON := 0.01
 @export_range(0.1, 10.0, 0.1, "or_greater") var dash_cooldown: float = 2.0
 
 var _facing_yaw: float = 0.0
+var _slash_held: bool = false
 var _dash_direction: Vector3
 var _dash_speed: float
 var _dash_time_left: float = 0.0
 var _dash_cooldown_left: float = 0.0
 
 @onready var sword: Sword = $Sword
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		_slash_held = false
+
+
+func _input(event: InputEvent) -> void:
+	if _slash_held and event.is_action_released(&"sword_attack"):
+		_slash_held = false
+
+
+func start_slash_hold(attack_parent: Node3D, cursor_position: Vector2) -> void:
+	_slash_held = true
+	attack_with_sword(attack_parent, cursor_position)
+
+
+func update_slash_hold(attack_parent: Node3D) -> void:
+	if not _slash_held:
+		return
+	if not Input.is_action_pressed(&"sword_attack"):
+		_slash_held = false
+		return
+	attack_with_sword(attack_parent, get_viewport().get_mouse_position())
 
 
 func attack_with_sword(attack_parent: Node3D, cursor_position: Vector2) -> void:

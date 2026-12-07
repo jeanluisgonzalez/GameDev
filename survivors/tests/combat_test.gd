@@ -13,8 +13,14 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.is_action_pressed(&"sword_attack"):
-		player.attack_with_sword(attacks, event.position)
+	if not player_health.is_dead() and not get_tree().paused \
+			and event is InputEventMouseButton and event.is_action_pressed(&"sword_attack"):
+		player.start_slash_hold(attacks, event.position)
+
+
+func _physics_process(_delta: float) -> void:
+	if not player_health.is_dead():
+		player.update_slash_hold(attacks)
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
