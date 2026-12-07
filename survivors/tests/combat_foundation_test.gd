@@ -8,6 +8,7 @@ const PLAYER_SCENE := preload("res://actors/player/Player.tscn")
 const COMBAT_SCENE := preload("res://tests/combat_test.tscn")
 const RUN_SCENE := preload("res://run/survival_run.tscn")
 const SKELETON_SCENE := preload("res://actors/enemies/skeleton_minion/SkeletonMinion.tscn")
+const SLASH_SCENE := preload("res://attacks/melee/slash/slash_attack.tscn")
 const ENEMY_HURTBOX_LAYER := 1 << 4
 const PLAYER_HURTBOX_LAYER := 1 << 3
 const OUTSIDE := Vector3(8.0, 0.0, 0.0)
@@ -32,6 +33,7 @@ func _initialize() -> void:
 		_test_combat_scene_input,
 		_test_mouse_aim_and_movement,
 		_test_slash_wave,
+		_test_slash_fade_and_damage_window,
 		_test_presentation_parity,
 		_test_death_with_paused_presentation,
 		_test_enemy_strike,
@@ -294,7 +296,7 @@ func _test_transformed_attack_parent() -> bool:
 	_expect(slash.global_position.x > origin.x + 0.15
 		and is_equal_approx(slash.global_position.z, origin.z),
 		"transformed attack parent preserves the slash's world-space travel direction")
-	_expect(target.current_health == 10.0 and behind.current_health == 20.0,
+	_expect(target.current_health == 13.0 and behind.current_health == 20.0,
 		"independent slash damages only the target ahead at the requested world pose")
 	await create_timer(0.35).timeout
 	_expect(not is_instance_valid(slash), "independent slash expires on its own timer")
@@ -331,7 +333,7 @@ func _test_attack_without_visuals() -> bool:
 	var slash := attacks.get_child(0) as SlashAttack
 	slash.get_node("Visuals").free()
 	await _settle_overlaps()
-	_expect(target.current_health == 10.0, "slash still applies damage after its effect is removed")
+	_expect(target.current_health == 13.0, "slash still applies damage after its effect is removed")
 	await create_timer(0.35).timeout
 	_expect(not is_instance_valid(slash), "slash still expires after its effect is removed")
 	return true
@@ -448,7 +450,7 @@ func _test_slash_wave() -> bool:
 		return true
 	var slash := attacks.get_child(0) as SlashAttack
 	var visual := slash.get_node("Visuals") as Node3D
-	var max_travel := slash.travel_speed * slash.duration
+	var max_travel := minf(slash.max_travel_distance, slash.travel_speed * slash.damage_lifetime)
 	var final_positions: Array[Vector3] = []
 	slash.tree_exiting.connect(func() -> void: final_positions.append(slash.global_position))
 	_expect(slash.travel_speed > player.move_speed, "slash travels faster than the player")
@@ -460,8 +462,8 @@ func _test_slash_wave() -> bool:
 		"slash advances along captured facing after the player moves and turns")
 	_expect(visual.global_position.is_equal_approx(slash.hitbox.global_position),
 		"visual and hitbox travel together")
-	_expect(side.current_health == 10.0, "wide forward arc hits a target off the centerline")
-	_expect(close.current_health == 10.0, "close target is hit across overlapping arc segments")
+	_expect(side.current_health == 13.0, "wide forward arc hits a target off the centerline")
+	_expect(close.current_health == 13.0, "close target is hit across overlapping arc segments")
 	_expect(ahead.current_health == 20.0, "target beyond the initial arc has not yet been hit")
 	close_hurtbox.position = OUTSIDE
 	await _settle_overlaps()
@@ -469,14 +471,38 @@ func _test_slash_wave() -> bool:
 	close_hurtbox.position = slash.global_position + Vector3.BACK
 	await _settle_overlaps()
 	_expect(slash.hitbox.overlaps_area(close_hurtbox), "close target re-enters the moving arc")
-	_expect(close.current_health == 10.0, "re-entering the moving arc does not deal damage again")
+	_expect(close.current_health == 13.0, "re-entering the moving arc does not deal damage again")
 	await create_timer(0.3).timeout
-	_expect(ahead.current_health == 10.0, "moving arc reaches a target beyond its initial area")
+	_expect(ahead.current_health == 13.0, "moving arc reaches a target beyond its initial area")
 	_expect(out_of_reach.current_health == 20.0, "target outside short melee reach remains unharmed")
 	_expect(not is_instance_valid(slash), "moving slash expires automatically")
 	_expect(final_positions.size() == 1
 		and final_positions[0].is_equal_approx(Vector3.BACK * max_travel),
 		"final position matches the configured lifetime and travel speed")
+	return true
+
+
+func _test_slash_fade_and_damage_window() -> bool:
+	var slash := SLASH_SCENE.instantiate() as SlashAttack
+	slash.max_travel_distance = 0.4
+	slash.spawn(_fixture, Vector3.ZERO, Vector3.BACK)
+	for tick in range(13):
+		await physics_frame
+	if not is_instance_valid(slash):
+		_expect(false, "slash mesh outlives its damage window")
+		return true
+	var mesh := slash.get_node("Visuals/SlashMesh") as MeshInstance3D
+	var material := mesh.material_override as ShaderMaterial
+	var opacity: float = material.get_shader_parameter("opacity")
+	_expect(not slash.hitbox.monitoring and opacity > 0.0 and opacity < 1.0,
+		"visible slash gradually fades after the damage window closes")
+	_expect(slash.global_position.is_equal_approx(Vector3.BACK * 0.4)
+		and slash.hitbox.global_position.is_equal_approx(mesh.global_position - Vector3.UP * slash.hit_height * 0.5),
+		"explicit travel cap holds and the visual and hitbox stay aligned")
+	var target := _add_health(20.0)
+	_add_hurtbox(target, Vector3.BACK, ENEMY_HURTBOX_LAYER)
+	await _settle_overlaps()
+	_expect(target.current_health == 20.0, "entering a lingering visual deals no damage")
 	return true
 
 
@@ -990,20 +1016,24 @@ func _test_resonance_limits() -> bool:
 			_expect(echo_build.wave_count() == 2 and is_equal_approx(echo_build.damage_factor(), 0.55)
 				and is_equal_approx(echo_build.frequency_factor(), 1.10), "Echo starts with two waves and 45 percent penalty")
 		elif level == 5:
-			_expect(echo_build.wave_count() == 3 and is_equal_approx(echo_build.damage_factor(), 0.75)
-				and is_equal_approx(echo_build.frequency_factor(), 1.30), "Echo evolves at level five")
-	_expect(echo_build.wave_count() == 4 and is_equal_approx(echo_build.damage_factor(), 1.0)
+			_expect(echo_build.wave_count() == 2 and is_equal_approx(echo_build.damage_factor(), 0.75)
+				and is_equal_approx(echo_build.frequency_factor(), 1.30), "Echo improves stats at level five without adding waves")
+	_expect(echo_build.wave_count() == 2 and is_equal_approx(echo_build.damage_factor(), 1.0)
 		and is_equal_approx(echo_build.frequency_factor(), 1.55) and not echo_build.select(echo),
-		"Echo evolves at ten with zero penalty and then caps")
+		"Echo caps at ten with two waves and zero penalty")
+	var haste_build := SlashResonances.new(rules)
+	haste_build.select(echo)
+	haste_build.select(haste)
+	_expect(is_equal_approx(haste_build.frequency_factor(), 1.25), "Haste adds to Echo's attack frequency")
 	return true
 
 
 func _test_resonant_slash() -> bool:
 	var rules := SlashResonanceRules.new()
-	rules.slot_count = 4
 	var build := SlashResonances.new(rules)
-	for kind in build.valid_choices():
-		build.select(kind)
+	build.select(SlashResonanceRules.Kind.POWER)
+	build.select(SlashResonanceRules.Kind.EXPANSION)
+	build.select(SlashResonanceRules.Kind.ECHO)
 	var sword := SWORD_SCENE.instantiate() as Sword
 	sword.resonances = build
 	_fixture.add_child(sword)
@@ -1012,24 +1042,33 @@ func _test_resonant_slash() -> bool:
 	var headings: Array[Vector3] = []
 	var target := _add_health(40.0)
 	_add_hurtbox(target, Vector3.BACK * 1.2, ENEMY_HURTBOX_LAYER)
+	var left := _add_health(40.0)
+	_add_hurtbox(left, Vector3(-1.8, 0, 1.7), ENEMY_HURTBOX_LAYER)
+	var right := _add_health(40.0)
+	_add_hurtbox(right, Vector3(1.8, 0, 1.7), ENEMY_HURTBOX_LAYER)
 	attacks.child_entered_tree.connect(func(child: Node) -> void:
 		if child is SlashAttack:
 			headings.append(child.global_basis.z)
 	)
 	var slash := sword.attack(attacks, Vector3.ZERO, Vector3.BACK)
-	_expect(slash != null and is_equal_approx(sword.attack_cooldown.wait_time, 0.8),
-		"Haste and Echo frequency bonuses preserve the base cooldown contract")
+	_expect(slash != null and is_equal_approx(sword.attack_cooldown.wait_time, (1.0 / 0.75) / 1.10),
+		"Echo's frequency bonus applies to the revised base cooldown")
+	_expect(headings.size() == 2 and headings[0].is_equal_approx(Vector3.BACK.rotated(Vector3.UP, deg_to_rad(-12.0)))
+		and headings[1].is_equal_approx(Vector3.BACK.rotated(Vector3.UP, deg_to_rad(12.0))),
+		"Echo launches two simultaneous waves centered on aim with 24 degrees of separation")
 	var mesh := (slash.get_node("Visuals/SlashMesh") as MeshInstance3D).mesh as TorusMesh
-	_expect(is_equal_approx(slash.outer_radius, 1.55 * 1.15)
+	_expect(is_equal_approx(slash.outer_radius, 1.24 * 1.15)
 		and is_equal_approx(mesh.outer_radius, slash.outer_radius)
-		and is_equal_approx(slash.hit_height, 1.8 * 1.15),
+		and is_equal_approx(slash.hit_height, 1.44 * 1.15),
 		"Expansion scales the attack dimensions and matching visual")
-	_expect(is_equal_approx(slash.damage, 10.0 * 1.25 * 0.55), "Power and Echo set per-wave damage")
+	var wave_damage := 7.0 * 1.25 * 0.55
+	_expect(is_equal_approx(slash.damage, wave_damage), "Power and Echo set per-wave damage")
 	sword.queue_free()
 	await create_timer(0.40).timeout
-	_expect(headings == [Vector3.BACK, Vector3.BACK]
-		and is_equal_approx(target.current_health, 40.0 - 2.0 * 10.0 * 1.25 * 0.55),
-		"Echo retains its heading after weapon removal and each wave hits once")
+	_expect(is_equal_approx(target.current_health, 40.0 - 2.0 * wave_damage)
+		and is_equal_approx(left.current_health, 40.0 - wave_damage)
+		and is_equal_approx(right.current_health, 40.0 - wave_damage),
+		"central overlap deals two hits and each lateral target takes one hit")
 	return true
 
 

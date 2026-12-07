@@ -18,4 +18,6 @@ func _ready() -> void:
 	material.set_shader_parameter("opacity", 1.0)
 
 	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	tween.tween_property(material, "shader_parameter/opacity", 0.0, slash.duration)
+	var fade := minf(slash.fade_duration, slash.visual_lifetime)
+	var opacity_tween := tween.tween_property(material, "shader_parameter/opacity", 0.0, fade)
+	opacity_tween.set_delay(slash.visual_lifetime - fade)

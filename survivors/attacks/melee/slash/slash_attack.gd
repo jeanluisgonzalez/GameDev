@@ -3,16 +3,20 @@ extends Node3D
 
 const ARC_SEGMENTS := 8
 
-@export var damage: float = 10.0
-@export_range(0.1, 40.0, 0.1, "or_greater") var travel_speed: float = 10.0
-@export_range(0.01, 2.0, 0.01, "or_greater") var duration: float = 0.18
+@export var damage: float = 7.0
+@export_range(0.1, 40.0, 0.1, "or_greater") var travel_speed: float = 8.0
+@export_range(0.01, 5.0, 0.01, "or_greater") var max_travel_distance: float = 1.44
+@export_range(0.01, 2.0, 0.01, "or_greater") var damage_lifetime: float = 0.18
+@export_range(0.01, 2.0, 0.01, "or_greater") var visual_lifetime: float = 0.27
+@export_range(0.01, 2.0, 0.01, "or_greater") var fade_duration: float = 0.18
 @export_range(10.0, 180.0, 1.0) var arc_degrees: float = 140.0
-@export_range(0.05, 5.0, 0.05, "or_greater") var inner_radius: float = 0.65
-@export_range(0.1, 5.0, 0.05, "or_greater") var outer_radius: float = 1.55
-@export_range(0.1, 4.0, 0.1, "or_greater") var hit_height: float = 1.8
+@export_range(0.01, 5.0, 0.01, "or_greater") var inner_radius: float = 0.52
+@export_range(0.01, 5.0, 0.01, "or_greater") var outer_radius: float = 1.24
+@export_range(0.01, 4.0, 0.01, "or_greater") var hit_height: float = 1.44
 
 var _world_direction: Vector3
-var _remaining_time: float
+var _age: float = 0.0
+var _distance_left: float
 
 @onready var hitbox: HitboxComponent = $HitboxComponent
 @onready var first_segment: CollisionShape3D = $HitboxComponent/CollisionShape3D
@@ -28,19 +32,23 @@ func spawn(attack_parent: Node3D, world_origin: Vector3, planar_direction: Vecto
 
 func _ready() -> void:
 	hitbox.damage = damage
-	_remaining_time = duration
+	_distance_left = max_travel_distance
 	_build_arc()
 
 
 func _physics_process(delta: float) -> void:
-	# Give physics one overlap update at the final pose before freeing the wave.
-	if _remaining_time <= 0.0:
-		queue_free()
-		return
+	if _age < damage_lifetime:
+		var step := minf(delta, damage_lifetime - _age)
+		var distance := minf(travel_speed * step, _distance_left)
+		global_position += _world_direction * distance
+		_distance_left -= distance
+	elif hitbox.monitoring:
+		# Physics has sampled the last active position. The remaining visual stays put.
+		hitbox.monitoring = false
 
-	var step := minf(delta, _remaining_time)
-	global_position += _world_direction * travel_speed * step
-	_remaining_time -= step
+	_age += delta
+	if _age >= maxf(visual_lifetime, damage_lifetime) and not hitbox.monitoring:
+		queue_free()
 
 
 func _build_arc() -> void:
