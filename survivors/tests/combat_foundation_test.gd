@@ -40,6 +40,8 @@ func _initialize() -> void:
 		_test_dash_movement,
 		_test_dash_collision_and_damage,
 		_test_aether_collection,
+		_test_aether_leveling,
+		_test_leveling_hud_and_reset,
 	]
 	for test_case in cases:
 		_fixture = Node3D.new()
@@ -819,8 +821,8 @@ func _test_aether_collection() -> bool:
 	var player := world.get_node("Player") as PlayerController
 	var orbs := world.get_node("AetherOrbs") as Node3D
 	var enemies := world.get_node("Enemies") as Node3D
-	var label := run.get_node("HUD/Stats/Readout/Aether") as Label
-	_expect(run.aether == 0 and label.text == "AETHER  0", "run starts with no Aether")
+	var label := run.get_node("HUD/Leveling/Readout/Aether") as Label
+	_expect(run.progression.total_aether == 0 and label.text == "0 / 9 AETHER", "run starts with no Aether")
 
 	run._spawn_enemy()
 	var enemy := enemies.get_child(0) as SkeletonMinion
@@ -828,7 +830,8 @@ func _test_aether_collection() -> bool:
 	enemy.global_position = death_position
 	enemy.health_component.take_damage(20.0)
 	enemy.health_component.take_damage(20.0)
-	_expect(orbs.get_child_count() == 1 and run.aether == 0, "one skeleton death drops one orb without credit")
+	_expect(orbs.get_child_count() == 1 and run.progression.total_aether == 0,
+		"one skeleton death drops one orb without credit")
 	if orbs.get_child_count() != 1:
 		return true
 	var orb := orbs.get_child(0) as AetherOrb
@@ -848,10 +851,10 @@ func _test_aether_collection() -> bool:
 	player.global_position = orb.global_position + Vector3.RIGHT * 0.4
 	orb._physics_process(0.02)
 	orb._physics_process(0.02)
-	_expect(run.aether == 1 and label.text == "AETHER  1" and label.modulate.r > 1.0,
+	_expect(run.progression.total_aether == 1 and label.text == "1 / 9 AETHER" and label.modulate.r > 1.0,
 		"entering the absorption radius credits one Aether and pulses the HUD once")
 	await _settle_overlaps()
-	_expect(not is_instance_valid(orb) and orbs.get_child_count() == 0 and run.aether == 1,
+	_expect(not is_instance_valid(orb) and orbs.get_child_count() == 0 and run.progression.total_aether == 1,
 		"absorbed orb is removed and cannot be credited again")
 
 	run._spawn_enemy()
@@ -861,7 +864,7 @@ func _test_aether_collection() -> bool:
 	var uncollected := orbs.get_child(0) as AetherOrb
 	run.request_restart()
 	await _settle_overlaps()
-	_expect(not is_instance_valid(uncollected) and run.aether == 0 and label.text == "AETHER  0",
+	_expect(not is_instance_valid(uncollected) and run.progression.total_aether == 0 and label.text == "0 / 9 AETHER",
 		"restart removes uncollected Aether and clears the balance")
 
 	var fresh := run.get_node("World") as Node3D
@@ -873,6 +876,77 @@ func _test_aether_collection() -> bool:
 	var health := fresh.get_node("Player/HealthComponent") as HealthComponent
 	health.take_damage(health.max_health)
 	await _settle_overlaps()
-	_expect(not is_instance_valid(fresh_orbs) and run.aether == 0,
+	_expect(not is_instance_valid(fresh_orbs) and run.progression.total_aether == 0,
 		"run end removes uncollected orbs without credit")
+	return true
+
+
+func _test_aether_leveling() -> bool:
+	var curve := AetherLevelCurve.new()
+	var progress := AetherProgression.new(curve)
+	var levels: Array[int] = []
+	progress.level_gained.connect(func(level: int) -> void: levels.append(level))
+	_expect(progress.level == 1 and progress.next_requirement() == 9,
+		"defaults start at level 1 with a requirement of 9")
+	progress.absorb(-5)
+	progress.absorb(8)
+	_expect(progress.level == 1 and progress.current_aether == 8 and progress.total_aether == 8,
+		"positive Aether advances progress and negative grants are ignored")
+	progress.absorb(2)
+	_expect(progress.level == 2 and progress.next_requirement() == 10 and progress.current_aether == 1,
+		"level-up spends its requirement and preserves overflow")
+	progress.absorb(25)
+	_expect(progress.level == 4 and progress.current_aether == 5 and progress.total_aether == 35
+		and levels == [2, 3, 4] and progress.pending_rewards == 3,
+		"a large gain crosses multiple thresholds and adds one pending reward per level")
+	_expect(progress.consume_pending_reward() and progress.consume_pending_reward()
+		and progress.consume_pending_reward() and not progress.consume_pending_reward(),
+		"pending rewards can be resolved individually without overconsuming")
+	progress.absorb(1000000)
+	_expect(progress.level == 100 and progress.next_requirement() == 0 and progress.pending_rewards == 96,
+		"a large gain stops at level 100 and queues only earned rewards")
+	var overflow := progress.current_aether
+	progress.absorb(5)
+	_expect(progress.total_aether == 1000040 and progress.current_aether == overflow
+		and levels.back() == 100 and levels.size() == 99,
+		"post-cap gains advance only cumulative Aether and emit no additional rewards")
+
+	var accelerated := AetherLevelCurve.new()
+	accelerated.starting_level = 5
+	accelerated.maximum_level = 7
+	accelerated.requirement_multiplier = 0.1
+	var custom := AetherProgression.new(accelerated)
+	_expect(custom.level == 5 and custom.next_requirement() == 1,
+		"Inspector curve can configure starting level, cap, and acceleration")
+	custom.absorb(2)
+	_expect(custom.level == 7 and custom.pending_rewards == 2,
+		"accelerated curve stops at its configured cap")
+	return true
+
+
+func _test_leveling_hud_and_reset() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.level_curve = AetherLevelCurve.new()
+	run.level_curve.base_requirement = 2
+	run.level_curve.maximum_level = 3
+	_fixture.add_child(run)
+	var level := run.get_node("HUD/Leveling/Readout/Level") as Label
+	var aether := run.get_node("HUD/Leveling/Readout/Aether") as Label
+	var bar := run.get_node("HUD/Leveling/Progress") as ProgressBar
+	var notice := run.get_node("HUD/Leveling/Notice") as Label
+	run._on_aether_absorbed(1)
+	_expect(level.text == "LEVEL 1" and aether.text == "1 / 2 AETHER" and bar.ratio == 0.5,
+		"leveling HUD shows current-level progress")
+	run._on_aether_absorbed(4)
+	_expect(level.text == "LEVEL 3" and aether.text == "MAX LEVEL" and bar.ratio == 1.0
+		and notice.modulate.a == 1.0 and run.progression.pending_rewards == 2,
+		"max-level HUD and level-up feedback work while rewards remain pending")
+	var time := run.survival_time
+	await _settle_overlaps()
+	_expect(not paused and run.survival_time > time, "pending rewards do not pause or stop normal play")
+	run.request_restart()
+	await _settle_overlaps()
+	_expect(level.text == "LEVEL 1" and aether.text == "0 / 2 AETHER" and bar.ratio == 0.0
+		and notice.modulate.a == 0.0 and run.progression.pending_rewards == 0
+		and run.progression.total_aether == 0, "restart resets level, Aether, feedback, and pending rewards")
 	return true

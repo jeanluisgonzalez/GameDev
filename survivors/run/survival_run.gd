@@ -9,10 +9,11 @@ const SPAWN_DIRECTIONS := 16
 
 @export_range(0.1, 15.0, 0.1, "or_greater") var spawn_interval: float = 2.0
 @export_range(2.0, 16.0, 0.5) var spawn_distance: float = 8.0
+@export var level_curve: AetherLevelCurve
 
 var survival_time: float = 0.0
 var defeated: int = 0
-var aether: int = 0
+var progression: AetherProgression
 var _spawn_left: float
 var _last_second: int = -1
 var _running: bool = false
@@ -25,13 +26,17 @@ var _health: HealthComponent
 var _enemies: Node3D
 var _attacks: Node3D
 var _orbs: Node3D
-var _aether_pulse: Tween
+var _level_pulse: Tween
+var _pickup_pulse: Tween
 
 @onready var _health_label: Label = $HUD/Stats/Readout/Health
 @onready var _time_label: Label = $HUD/Stats/Readout/Time
 @onready var _defeated_label: Label = $HUD/Stats/Readout/Defeated
 @onready var _dash_label: Label = $HUD/Stats/Readout/Dash
-@onready var _aether_label: Label = $HUD/Stats/Readout/Aether
+@onready var _level_text: Label = $HUD/Leveling/Readout/Level
+@onready var _aether_text: Label = $HUD/Leveling/Readout/Aether
+@onready var _aether_bar: ProgressBar = $HUD/Leveling/Progress
+@onready var _level_notice: Label = $HUD/Leveling/Notice
 @onready var _summary: ColorRect = $HUD/Summary
 @onready var _summary_result: Label = $HUD/Summary/Center/Card/Content/Result
 @onready var _restart_button: Button = $HUD/Summary/Center/Card/Content/Restart
@@ -83,7 +88,8 @@ func _start_run() -> void:
 
 	survival_time = 0.0
 	defeated = 0
-	aether = 0
+	progression = AetherProgression.new(level_curve)
+	progression.level_gained.connect(_on_level_gained)
 	_spawn_left = spawn_interval
 	_last_second = 0
 	_rng = RandomNumberGenerator.new()
@@ -104,10 +110,14 @@ func _start_run() -> void:
 	_update_health(_health.current_health, _health.max_health)
 	_time_label.text = "SURVIVED  00:00"
 	_defeated_label.text = "DEFEATED  0"
-	if _aether_pulse != null:
-		_aether_pulse.kill()
-	_aether_label.modulate = Color.WHITE
-	_aether_label.text = "AETHER  0"
+	if _level_pulse != null:
+		_level_pulse.kill()
+	if _pickup_pulse != null:
+		_pickup_pulse.kill()
+	_aether_bar.modulate = Color.WHITE
+	_aether_text.modulate = Color.WHITE
+	_level_notice.modulate.a = 0.0
+	_update_leveling()
 	_update_dash()
 	_restart_pending = false
 	_running = true
@@ -150,13 +160,31 @@ func _on_enemy_defeated(enemy: Node3D, reward: int) -> void:
 func _on_aether_absorbed(amount: int) -> void:
 	if not _running:
 		return
-	aether += amount
-	_aether_label.text = "AETHER  %d" % aether
-	if _aether_pulse != null:
-		_aether_pulse.kill()
-	_aether_label.modulate = Color(1.55, 1.25, 1.1)
-	_aether_pulse = create_tween()
-	_aether_pulse.tween_property(_aether_label, "modulate", Color.WHITE, 0.24)
+	progression.absorb(amount)
+	_update_leveling()
+	if _pickup_pulse != null:
+		_pickup_pulse.kill()
+	_aether_text.modulate = Color(1.4, 1.35, 1.15)
+	_pickup_pulse = create_tween()
+	_pickup_pulse.tween_property(_aether_text, "modulate", Color.WHITE, 0.24)
+
+
+func _update_leveling() -> void:
+	var requirement := progression.next_requirement()
+	_level_text.text = "LEVEL %d" % progression.level
+	_aether_text.text = "%d / %d AETHER" % [progression.current_aether, requirement] if requirement > 0 else "MAX LEVEL"
+	_aether_bar.max_value = maxi(1, requirement)
+	_aether_bar.value = progression.current_aether if requirement > 0 else 1
+
+
+func _on_level_gained(_level: int) -> void:
+	if _level_pulse != null:
+		_level_pulse.kill()
+	_aether_bar.modulate = Color(1.4, 1.45, 1.65)
+	_level_notice.modulate.a = 1.0
+	_level_pulse = create_tween().set_parallel()
+	_level_pulse.tween_property(_aether_bar, "modulate", Color.WHITE, 0.45)
+	_level_pulse.tween_property(_level_notice, "modulate:a", 0.0, 0.35).set_delay(0.55)
 
 
 func _update_health(current: float, maximum: float) -> void:

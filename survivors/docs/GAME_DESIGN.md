@@ -26,7 +26,9 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 - **Slash** has three configurable Resonance slots. **Dash** has two. Resonance slots belong to individual skills.
 - The initial Resonance catalog is Power, Expansion, Echo, Haste, and Momentum. Once a skill's slots are occupied, further progression increases the levels of acquired Resonances without a predefined gameplay level cap. Run progression resets on restart.
 - WP-05.1 implements Dash. Left Shift dashes along the current WASD direction, or toward the mouse while stationary. Facing stays mouse-controlled. Dash respects collision and grants neither damage nor invulnerability. Provisional tuning is one charge, 3 meters over 0.15 seconds, and a 2-second cooldown.
-- WP-05.2 adds Aether absorption. A defeated skeleton releases one orb worth one Aether. Orbs wait at the death location and follow once the player comes within 2 meters. Provisional attraction speed is 8 meters per second, with absorption within 0.3 meters. Aether and uncollected orbs reset on restart. Leveling and Resonances are future work. Bow and weapon selection are outside the initial prototype.
+- WP-05.2 adds Aether absorption. A defeated skeleton releases one orb worth one Aether. Orbs wait at the death location and follow once the player comes within 2 meters. Provisional attraction speed is 8 meters per second, with absorption within 0.3 meters. Aether and uncollected orbs reset on restart.
+- WP-05.3 starts the character at level 1 and caps character level at 100. The next level initially costs 9 Aether, then requirements grow by a factor of 1.085 per level before rounding up. A configurable multiplier supports accelerated playtests. Excess Aether carries forward, and one absorption can grant multiple levels. The pacing target is fast early progression and several hours to reach the cap. Exact pacing is open.
+- Each gained level banks one future Resonance selection. WP-05.4 will use those rewards for a paused three-option selection. WP-05.3 keeps play running while rewards accumulate. Bow and weapon selection are outside the initial prototype.
 
 ## Art direction
 

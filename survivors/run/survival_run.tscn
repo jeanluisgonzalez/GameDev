@@ -1,6 +1,20 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://run/survival_run.gd" id="1_run"]
+[ext_resource type="Script" path="res://run/aether/aether_level_curve.gd" id="2_curve"]
+
+[sub_resource type="Resource" id="LevelCurve"]
+script = ExtResource("2_curve")
+
+[sub_resource type="StyleBoxFlat" id="AetherTrack"]
+bg_color = Color(0.03, 0.075, 0.105, 0.96)
+border_width_bottom = 1
+border_color = Color(0.28, 0.51, 0.61, 1)
+
+[sub_resource type="StyleBoxFlat" id="AetherFill"]
+bg_color = Color(0.17, 0.70, 0.91, 1)
+border_width_top = 2
+border_color = Color(0.63, 0.93, 1, 1)
 
 [sub_resource type="StyleBoxFlat" id="HudPanel"]
 content_margin_left = 16.0
@@ -22,6 +36,7 @@ border_color = Color(0.82, 0.50, 0.25, 1)
 
 [node name="SurvivalRun" type="Node3D"]
 script = ExtResource("1_run")
+level_curve = SubResource("LevelCurve")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
@@ -50,15 +65,58 @@ text = "SURVIVED  00:00"
 layout_mode = 2
 text = "DEFEATED  0"
 
-[node name="Aether" type="Label" parent="HUD/Stats/Readout"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.45, 0.84, 1, 1)
-text = "AETHER  0"
-
 [node name="Dash" type="Label" parent="HUD/Stats/Readout"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.61, 0.92, 0.85, 1)
 text = "DASH  READY"
+
+[node name="Leveling" type="VBoxContainer" parent="HUD"]
+anchor_left = 0.20
+anchor_top = 1.0
+anchor_right = 0.80
+anchor_bottom = 1.0
+offset_top = -112.0
+offset_bottom = -53.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Notice" type="Label" parent="HUD/Leveling"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 8
+text = "LEVEL UP"
+horizontal_alignment = 1
+
+[node name="Readout" type="HBoxContainer" parent="HUD/Leveling"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Level" type="Label" parent="HUD/Leveling/Readout"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.59, 0.89, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 8
+text = "LEVEL 1"
+
+[node name="Aether" type="Label" parent="HUD/Leveling/Readout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.59, 0.89, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.08, 1)
+theme_override_constants/outline_size = 8
+text = "0 / 9 AETHER"
+
+[node name="Progress" type="ProgressBar" parent="HUD/Leveling"]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("AetherTrack")
+theme_override_styles/fill = SubResource("AetherFill")
+max_value = 9.0
+show_percentage = false
 
 [node name="Controls" type="Label" parent="HUD"]
 anchor_top = 1.0
