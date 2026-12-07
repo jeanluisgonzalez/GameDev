@@ -2,9 +2,13 @@
 
 [ext_resource type="Script" path="res://run/survival_run.gd" id="1_run"]
 [ext_resource type="Script" path="res://run/aether/aether_level_curve.gd" id="2_curve"]
+[ext_resource type="Script" path="res://run/aether/slash_resonance_rules.gd" id="3_rules"]
 
 [sub_resource type="Resource" id="LevelCurve"]
 script = ExtResource("2_curve")
+
+[sub_resource type="Resource" id="SlashRules"]
+script = ExtResource("3_rules")
 
 [sub_resource type="StyleBoxFlat" id="AetherTrack"]
 bg_color = Color(0.03, 0.075, 0.105, 0.96)
@@ -37,6 +41,7 @@ border_color = Color(0.82, 0.50, 0.25, 1)
 [node name="SurvivalRun" type="Node3D"]
 script = ExtResource("1_run")
 level_curve = SubResource("LevelCurve")
+slash_rules = SubResource("SlashRules")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
@@ -68,7 +73,12 @@ text = "DEFEATED  0"
 [node name="Dash" type="Label" parent="HUD/Stats/Readout"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.61, 0.92, 0.85, 1)
-text = "DASH  READY"
+text = "DODGE  READY"
+
+[node name="Resonances" type="Label" parent="HUD/Stats/Readout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.88, 1, 1)
+text = "SLASH  0 / 3"
 
 [node name="Leveling" type="VBoxContainer" parent="HUD"]
 anchor_left = 0.20
@@ -129,7 +139,7 @@ grow_vertical = 0
 theme_override_colors/font_color = Color(0.90, 0.95, 0.98, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.08, 1)
 theme_override_constants/outline_size = 8
-text = "WASD  Move   ·   MOUSE  Aim   ·   LEFT CLICK  Slash   ·   LEFT SHIFT  Dash   ·   R  Restart"
+text = "WASD  Move   ·   MOUSE  Aim   ·   LEFT CLICK  Slash   ·   LEFT SHIFT  Dodge   ·   R  Restart"
 horizontal_alignment = 1
 
 [node name="Summary" type="ColorRect" parent="HUD"]
@@ -171,3 +181,34 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 text = "Restart run"
+
+[node name="Rewards" type="ColorRect" parent="HUD"]
+process_mode = 2
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.024, 0.041, 0.066, 0.78)
+
+[node name="Center" type="CenterContainer" parent="HUD/Rewards"]
+layout_mode = 1
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Card" type="PanelContainer" parent="HUD/Rewards/Center"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("SummaryPanel")
+
+[node name="Content" type="VBoxContainer" parent="HUD/Rewards/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="HUD/Rewards/Center/Card/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "Choose a Slash Resonance"
+horizontal_alignment = 1
+
+[node name="Remaining" type="Label" parent="HUD/Rewards/Center/Card/Content"]
+layout_mode = 2
+horizontal_alignment = 1

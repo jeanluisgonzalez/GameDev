@@ -7,6 +7,7 @@ const SLASH_ATTACK = preload(
 
 @export var damage: float = 10.0
 @export var cooldown: float = 1.0
+var resonances: SlashResonances
 
 @onready var attack_cooldown: Timer = $AttackCooldown
 
@@ -28,9 +29,35 @@ func attack(attack_parent: Node3D, world_origin: Vector3, world_direction: Vecto
 
 	attack_direction = attack_direction.normalized()
 
-	var slash := SLASH_ATTACK.instantiate() as SlashAttack
+	var wave_damage := damage
+	var wave_size := 1.0
+	var frequency := 1.0
+	if resonances != null:
+		wave_damage *= resonances.damage_factor()
+		wave_size = resonances.size_factor()
+		frequency = resonances.frequency_factor()
+		for index in range(1, resonances.wave_count()):
+			var timer := Timer.new()
+			timer.one_shot = true
+			timer.process_callback = Timer.TIMER_PROCESS_PHYSICS
+			attack_parent.add_child(timer)
+			timer.timeout.connect(func() -> void:
+				Sword._spawn_wave(attack_parent, world_origin, attack_direction, wave_damage, wave_size)
+				timer.queue_free()
+			)
+			timer.start(resonances.rules.echo_interval * index)
 
-	slash.damage = damage
-	slash.spawn(attack_parent, world_origin, attack_direction)
-	attack_cooldown.start(cooldown)
+	attack_cooldown.start(cooldown / frequency)
+	return _spawn_wave(attack_parent, world_origin, attack_direction, wave_damage, wave_size)
+
+
+static func _spawn_wave(
+		parent: Node3D, origin: Vector3, direction: Vector3, wave_damage: float, size: float
+) -> SlashAttack:
+	var slash := SLASH_ATTACK.instantiate() as SlashAttack
+	slash.damage = wave_damage
+	slash.inner_radius *= size
+	slash.outer_radius *= size
+	slash.hit_height *= size
+	slash.spawn(parent, origin, direction)
 	return slash

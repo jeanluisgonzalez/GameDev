@@ -11,7 +11,7 @@ Creative references are Vampire Survivors for builds and power growth, Risk of R
 **Move → Fight → Defeat Abyss creatures → Absorb Aether → Acquire or level Resonances → Increase power.**
 
 - One bounded arena with responsive planar movement and an elevated follow camera.
-- The initial skills are Slash for offense and Dash for mobility, with independent cooldowns.
+- Slash is the initial active skill. Dodge is a basic defensive move with an independent cooldown.
 - Continuous configurable spawning. Defeated Abyss creatures provide Aether for progression.
 - Play until death or voluntary restart. There is no mandatory time limit. Elapsed time can be recorded for playtesting without changing difficulty.
 
@@ -23,12 +23,13 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 
 ## Skills and Aether progression
 
-- **Slash** has three configurable Resonance slots. **Dash** has two. Resonance slots belong to individual skills.
-- The initial Resonance catalog is Power, Expansion, Echo, Haste, and Momentum. Once a skill's slots are occupied, further progression increases the levels of acquired Resonances without a predefined gameplay level cap. Run progression resets on restart.
-- WP-05.1 implements Dash. Left Shift dashes along the current WASD direction, or toward the mouse while stationary. Facing stays mouse-controlled. Dash respects collision and grants neither damage nor invulnerability. Provisional tuning is one charge, 3 meters over 0.15 seconds, and a 2-second cooldown.
+- **Slash** has three configurable Resonance slots. Dodge receives no Resonances. A new Resonance takes one slot and starts at level 1. It can be acquired only once per skill and upgraded to its configurable cap, initially 10. Once slots are full, rewards only upgrade acquired Resonances. Restart resets all Resonances.
+- **Power** adds 25% of base damage per level. **Expansion** adds 15% to the attack's linear dimensions per level. **Haste** adds 15% attack frequency per level.
+- **Echo** starts with two waves, 45% less damage per impact, and 10% more attack frequency. Each further level removes five percentage points of damage penalty down to zero and adds five percentage points of frequency. It reaches three waves at level 5 and four at level 10. Waves repeat from the original attack position and heading, with a provisional interval of 0.16 seconds and independent hit history.
+- WP-05.1 added Dodge. Left Shift dodges in the current WASD direction, or toward the mouse while stationary. Facing stays mouse-controlled. Dodge respects collision and grants neither damage nor invulnerability. Provisional tuning is one charge, 3 meters over 0.15 seconds, and a 2-second cooldown.
 - WP-05.2 adds Aether absorption. A defeated skeleton releases one orb worth one Aether. Orbs wait at the death location and follow once the player comes within 2 meters. Provisional attraction speed is 8 meters per second, with absorption within 0.3 meters. Aether and uncollected orbs reset on restart.
 - WP-05.3 starts the character at level 1 and caps character level at 100. The next level initially costs 9 Aether, then requirements grow by a factor of 1.085 per level before rounding up. A configurable multiplier supports accelerated playtests. Excess Aether carries forward, and one absorption can grant multiple levels. The pacing target is fast early progression and several hours to reach the cap. Exact pacing is open.
-- Each gained level banks one future Resonance selection. WP-05.4 will use those rewards for a paused three-option selection. WP-05.3 keeps play running while rewards accumulate. Bow and weapon selection are outside the initial prototype.
+- Each gained character level grants one reward. WP-05.4 pauses for up to three distinct valid choices per reward and resumes when the queue is resolved. Character leveling continues up to 100 after valid Resonance rewards run out. Bow and weapon selection are outside the initial prototype.
 
 ## Art direction
 
@@ -41,7 +42,7 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 
 ## Validation
 
-Playtests should establish whether movement responds promptly, Slash and Dash work well together, Resonance choices matter, and power growth is perceptible. Repeated runs should reveal meaningful build choices and remain readable and performant at representative loads.
+Playtests should establish whether movement responds promptly, Slash and Dodge work well together, Resonance choices matter, and power growth is perceptible. Repeated runs should reveal meaningful build choices and remain readable and performant at representative loads.
 
 ## Deferred
 

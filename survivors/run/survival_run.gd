@@ -10,10 +10,12 @@ const SPAWN_DIRECTIONS := 16
 @export_range(0.1, 15.0, 0.1, "or_greater") var spawn_interval: float = 2.0
 @export_range(2.0, 16.0, 0.5) var spawn_distance: float = 8.0
 @export var level_curve: AetherLevelCurve
+@export var slash_rules: SlashResonanceRules
 
 var survival_time: float = 0.0
 var defeated: int = 0
 var progression: AetherProgression
+var slash_resonances: SlashResonances
 var _spawn_left: float
 var _last_second: int = -1
 var _running: bool = false
@@ -28,6 +30,8 @@ var _attacks: Node3D
 var _orbs: Node3D
 var _level_pulse: Tween
 var _pickup_pulse: Tween
+var _reward_choices: Array[int] = []
+var _reward_buttons: Array[Button] = []
 
 @onready var _health_label: Label = $HUD/Stats/Readout/Health
 @onready var _time_label: Label = $HUD/Stats/Readout/Time
@@ -40,11 +44,26 @@ var _pickup_pulse: Tween
 @onready var _summary: ColorRect = $HUD/Summary
 @onready var _summary_result: Label = $HUD/Summary/Center/Card/Content/Result
 @onready var _restart_button: Button = $HUD/Summary/Center/Card/Content/Restart
+@onready var _build_text: Label = $HUD/Stats/Readout/Resonances
+@onready var _reward_menu: ColorRect = $HUD/Rewards
+@onready var _reward_content: VBoxContainer = $HUD/Rewards/Center/Card/Content
+@onready var _reward_remaining: Label = $HUD/Rewards/Center/Card/Content/Remaining
 
 
 func _ready() -> void:
 	_restart_button.pressed.connect(request_restart)
+	for index in range(3):
+		var button := Button.new()
+		button.custom_minimum_size.y = 58.0
+		_reward_content.add_child(button)
+		button.pressed.connect(_choose_reward.bind(index))
+		_reward_buttons.append(button)
 	_start_run()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_reward_menu) and _reward_menu.visible:
+		get_tree().paused = false
 
 
 func _physics_process(delta: float) -> void:
@@ -64,6 +83,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _reward_menu.visible:
+		return
 	if event.is_action_pressed(&"restart_run"):
 		request_restart()
 	elif _running and event.is_action_pressed(&"dash"):
@@ -82,6 +103,7 @@ func request_restart() -> void:
 
 
 func _start_run() -> void:
+	_close_rewards()
 	if is_instance_valid(_world):
 		remove_child(_world)
 		_world.queue_free()
@@ -90,6 +112,7 @@ func _start_run() -> void:
 	defeated = 0
 	progression = AetherProgression.new(level_curve)
 	progression.level_gained.connect(_on_level_gained)
+	slash_resonances = SlashResonances.new(slash_rules)
 	_spawn_left = spawn_interval
 	_last_second = 0
 	_rng = RandomNumberGenerator.new()
@@ -98,6 +121,7 @@ func _start_run() -> void:
 	_world = WORLD.instantiate() as Node3D
 	add_child(_world)
 	_player = _world.get_node("Player") as PlayerController
+	_player.sword.resonances = slash_resonances
 	_health = _player.get_node("HealthComponent") as HealthComponent
 	_enemies = _world.get_node("Enemies") as Node3D
 	_attacks = _world.get_node("Attacks") as Node3D
@@ -118,6 +142,7 @@ func _start_run() -> void:
 	_aether_text.modulate = Color.WHITE
 	_level_notice.modulate.a = 0.0
 	_update_leveling()
+	_update_build()
 	_update_dash()
 	_restart_pending = false
 	_running = true
@@ -160,8 +185,11 @@ func _on_enemy_defeated(enemy: Node3D, reward: int) -> void:
 func _on_aether_absorbed(amount: int) -> void:
 	if not _running:
 		return
+	var had_pending := progression.pending_rewards > 0
 	progression.absorb(amount)
 	_update_leveling()
+	if not had_pending and progression.pending_rewards > 0:
+		_present_rewards.call_deferred()
 	if _pickup_pulse != null:
 		_pickup_pulse.kill()
 	_aether_text.modulate = Color(1.4, 1.35, 1.15)
@@ -175,6 +203,61 @@ func _update_leveling() -> void:
 	_aether_text.text = "%d / %d AETHER" % [progression.current_aether, requirement] if requirement > 0 else "MAX LEVEL"
 	_aether_bar.max_value = maxi(1, requirement)
 	_aether_bar.value = progression.current_aether if requirement > 0 else 1
+
+
+func _present_rewards() -> void:
+	if not _running or progression.pending_rewards == 0:
+		return
+	_reward_choices = slash_resonances.valid_choices()
+	if _reward_choices.is_empty():
+		progression.pending_rewards = 0
+		_close_rewards()
+		return
+	_reward_choices.shuffle()
+	_reward_choices.resize(mini(_reward_choices.size(), _reward_buttons.size()))
+	_reward_remaining.text = "%d pending" % progression.pending_rewards
+	for index in range(_reward_buttons.size()):
+		var button := _reward_buttons[index]
+		button.visible = index < _reward_choices.size()
+		if button.visible:
+			var kind := _reward_choices[index]
+			var level := slash_resonances.level_of(kind) + 1
+			button.text = "%s  ·  Lv %d\n%s" % [
+				SlashResonanceRules.TITLES[kind], level, slash_rules.describe(kind, level),
+			]
+	_reward_menu.show()
+	get_tree().paused = true
+	_reward_buttons[0].grab_focus()
+
+
+func _choose_reward(index: int) -> void:
+	if not _reward_menu.visible or index >= _reward_choices.size():
+		return
+	get_viewport().set_input_as_handled()
+	if not slash_resonances.select(_reward_choices[index]):
+		return
+	progression.consume_pending_reward()
+	_update_build()
+	if progression.pending_rewards > 0:
+		_present_rewards()
+	else:
+		_close_rewards()
+
+
+func _close_rewards() -> void:
+	if _reward_menu.visible:
+		_reward_menu.hide()
+		get_tree().paused = false
+	_reward_choices.clear()
+
+
+func _update_build() -> void:
+	var entries := PackedStringArray()
+	for kind in range(SlashResonanceRules.TITLES.size()):
+		var level := slash_resonances.level_of(kind)
+		if level > 0:
+			entries.append("%s Lv %d" % [SlashResonanceRules.TITLES[kind], level])
+	_build_text.text = "SLASH  %d / %d\n%s" % [entries.size(), slash_rules.slot_count, "\n".join(entries)]
 
 
 func _on_level_gained(_level: int) -> void:
@@ -193,13 +276,14 @@ func _update_health(current: float, maximum: float) -> void:
 
 func _update_dash() -> void:
 	var recharge := _player.dash_recharge_time()
-	_dash_label.text = "DASH  %.1f s" % (ceilf(recharge * 10.0) / 10.0) if recharge > 0.0 else "DASH  READY"
+	_dash_label.text = "DODGE  %.1f s" % (ceilf(recharge * 10.0) / 10.0) if recharge > 0.0 else "DODGE  READY"
 
 
 func _end_run() -> void:
 	if not _running:
 		return
 	_running = false
+	_close_rewards()
 	_player.set_physics_process(false)
 	_player.velocity = Vector3.ZERO
 	_orbs.queue_free()

@@ -42,6 +42,9 @@ func _initialize() -> void:
 		_test_aether_collection,
 		_test_aether_leveling,
 		_test_leveling_hud_and_reset,
+		_test_resonance_limits,
+		_test_resonant_slash,
+		_test_exhausted_resonance_rewards,
 	]
 	for test_case in cases:
 		_fixture = Node3D.new()
@@ -726,14 +729,14 @@ func _test_run_lifecycle() -> bool:
 	dash_event.pressed = true
 	var dash_label := run.get_node("HUD/Stats/Readout/Dash") as Label
 	run._unhandled_input(dash_event)
-	_expect(fresh_player.dash_recharge_time() > 1.9 and dash_label.text == "DASH  2.0 s",
+	_expect(fresh_player.dash_recharge_time() > 1.9 and dash_label.text == "DODGE  2.0 s",
 		"Left Shift starts dash and the HUD reports recharge")
 	var restart_event := InputEventAction.new()
 	restart_event.action = &"restart_run"
 	restart_event.pressed = true
 	run._unhandled_input(restart_event)
 	await _settle_overlaps()
-	_expect(not is_instance_valid(fresh) and not summary.visible and dash_label.text == "DASH  READY",
+	_expect(not is_instance_valid(fresh) and not summary.visible and dash_label.text == "DODGE  READY",
 		"restarting a live run clears dash state and restores its HUD indicator")
 	return true
 
@@ -943,10 +946,103 @@ func _test_leveling_hud_and_reset() -> bool:
 		"max-level HUD and level-up feedback work while rewards remain pending")
 	var time := run.survival_time
 	await _settle_overlaps()
-	_expect(not paused and run.survival_time > time, "pending rewards do not pause or stop normal play")
+	_expect(paused and run.survival_time == time and run._reward_choices.size() == 3,
+		"pending rewards pause the run and show three choices")
+	var first_choices := run._reward_choices
+	_expect(first_choices[0] != first_choices[1] and first_choices[0] != first_choices[2]
+		and first_choices[1] != first_choices[2], "reward options are distinct")
+	var attacks := run.get_node("World/Attacks")
+	run._unhandled_input(_left_click(Vector2(100, 100)))
+	_expect(attacks.get_child_count() == 0, "Slash input cannot fire while reward selection is open")
+	run._reward_buttons[0].pressed.emit()
+	_expect(paused and run.progression.pending_rewards == 1, "one selection leaves the next reward paused")
+	run._reward_buttons[0].pressed.emit()
+	await _settle_overlaps()
+	_expect(not paused and run.survival_time > time and run.progression.pending_rewards == 0,
+		"completing the last selection resumes play")
+	var build := run.get_node("HUD/Stats/Readout/Resonances") as Label
+	_expect(build.text.contains("Lv "), "acquired Resonances and levels appear in the HUD")
 	run.request_restart()
 	await _settle_overlaps()
 	_expect(level.text == "LEVEL 1" and aether.text == "0 / 2 AETHER" and bar.ratio == 0.0
 		and notice.modulate.a == 0.0 and run.progression.pending_rewards == 0
-		and run.progression.total_aether == 0, "restart resets level, Aether, feedback, and pending rewards")
+		and run.progression.total_aether == 0 and build.text.begins_with("SLASH  0 / 3"),
+		"restart resets leveling, pending rewards, and the Slash build")
+	return true
+
+
+func _test_resonance_limits() -> bool:
+	var rules := SlashResonanceRules.new()
+	rules.power_max = 2
+	var build := SlashResonances.new(rules)
+	var power := SlashResonanceRules.Kind.POWER
+	var expansion := SlashResonanceRules.Kind.EXPANSION
+	var haste := SlashResonanceRules.Kind.HASTE
+	var echo := SlashResonanceRules.Kind.ECHO
+	_expect(build.select(power) and build.select(power) and not build.select(power)
+		and is_equal_approx(build.damage_factor(), 1.5), "Power upgrades one slot and respects its configured cap")
+	_expect(build.select(expansion) and build.select(haste) and not build.select(echo)
+		and build.valid_choices() == [expansion, haste], "full slots offer only acquired, uncapped upgrades")
+	var echo_build := SlashResonances.new(rules)
+	for level in range(1, 11):
+		echo_build.select(echo)
+		if level == 1:
+			_expect(echo_build.wave_count() == 2 and is_equal_approx(echo_build.damage_factor(), 0.55)
+				and is_equal_approx(echo_build.frequency_factor(), 1.10), "Echo starts with two waves and 45 percent penalty")
+		elif level == 5:
+			_expect(echo_build.wave_count() == 3 and is_equal_approx(echo_build.damage_factor(), 0.75)
+				and is_equal_approx(echo_build.frequency_factor(), 1.30), "Echo evolves at level five")
+	_expect(echo_build.wave_count() == 4 and is_equal_approx(echo_build.damage_factor(), 1.0)
+		and is_equal_approx(echo_build.frequency_factor(), 1.55) and not echo_build.select(echo),
+		"Echo evolves at ten with zero penalty and then caps")
+	return true
+
+
+func _test_resonant_slash() -> bool:
+	var rules := SlashResonanceRules.new()
+	rules.slot_count = 4
+	var build := SlashResonances.new(rules)
+	for kind in build.valid_choices():
+		build.select(kind)
+	var sword := SWORD_SCENE.instantiate() as Sword
+	sword.resonances = build
+	_fixture.add_child(sword)
+	var attacks := Node3D.new()
+	_fixture.add_child(attacks)
+	var headings: Array[Vector3] = []
+	var target := _add_health(40.0)
+	_add_hurtbox(target, Vector3.BACK * 1.2, ENEMY_HURTBOX_LAYER)
+	attacks.child_entered_tree.connect(func(child: Node) -> void:
+		if child is SlashAttack:
+			headings.append(child.global_basis.z)
+	)
+	var slash := sword.attack(attacks, Vector3.ZERO, Vector3.BACK)
+	_expect(slash != null and is_equal_approx(sword.attack_cooldown.wait_time, 0.8),
+		"Haste and Echo frequency bonuses preserve the base cooldown contract")
+	var mesh := (slash.get_node("Visuals/SlashMesh") as MeshInstance3D).mesh as TorusMesh
+	_expect(is_equal_approx(slash.outer_radius, 1.55 * 1.15)
+		and is_equal_approx(mesh.outer_radius, slash.outer_radius)
+		and is_equal_approx(slash.hit_height, 1.8 * 1.15),
+		"Expansion scales the attack dimensions and matching visual")
+	_expect(is_equal_approx(slash.damage, 10.0 * 1.25 * 0.55), "Power and Echo set per-wave damage")
+	sword.queue_free()
+	await create_timer(0.40).timeout
+	_expect(headings == [Vector3.BACK, Vector3.BACK]
+		and is_equal_approx(target.current_health, 40.0 - 2.0 * 10.0 * 1.25 * 0.55),
+		"Echo retains its heading after weapon removal and each wave hits once")
+	return true
+
+
+func _test_exhausted_resonance_rewards() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.slash_rules = SlashResonanceRules.new()
+	run.slash_rules.slot_count = 1
+	run.slash_rules.power_max = 1
+	_fixture.add_child(run)
+	run.slash_resonances.select(SlashResonanceRules.Kind.POWER)
+	run._on_aether_absorbed(35)
+	await _settle_overlaps()
+	_expect(not paused and not run._reward_menu.visible and run.progression.level == 4
+		and run.progression.pending_rewards == 0,
+		"exhausted Resonances still allow character levels without an empty modal")
 	return true
