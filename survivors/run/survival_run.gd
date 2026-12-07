@@ -3,6 +3,7 @@ extends Node3D
 
 const WORLD := preload("res://run/run_world.tscn")
 const SKELETON := preload("res://actors/enemies/skeleton_minion/SkeletonMinion.tscn")
+const AETHER_ORB := preload("res://run/aether/aether_orb.tscn")
 const SPAWN_LIMIT := 19.0
 const SPAWN_DIRECTIONS := 16
 
@@ -11,6 +12,7 @@ const SPAWN_DIRECTIONS := 16
 
 var survival_time: float = 0.0
 var defeated: int = 0
+var aether: int = 0
 var _spawn_left: float
 var _last_second: int = -1
 var _running: bool = false
@@ -22,11 +24,14 @@ var _player: PlayerController
 var _health: HealthComponent
 var _enemies: Node3D
 var _attacks: Node3D
+var _orbs: Node3D
+var _aether_pulse: Tween
 
 @onready var _health_label: Label = $HUD/Stats/Readout/Health
 @onready var _time_label: Label = $HUD/Stats/Readout/Time
 @onready var _defeated_label: Label = $HUD/Stats/Readout/Defeated
 @onready var _dash_label: Label = $HUD/Stats/Readout/Dash
+@onready var _aether_label: Label = $HUD/Stats/Readout/Aether
 @onready var _summary: ColorRect = $HUD/Summary
 @onready var _summary_result: Label = $HUD/Summary/Center/Card/Content/Result
 @onready var _restart_button: Button = $HUD/Summary/Center/Card/Content/Restart
@@ -78,6 +83,7 @@ func _start_run() -> void:
 
 	survival_time = 0.0
 	defeated = 0
+	aether = 0
 	_spawn_left = spawn_interval
 	_last_second = 0
 	_rng = RandomNumberGenerator.new()
@@ -89,6 +95,7 @@ func _start_run() -> void:
 	_health = _player.get_node("HealthComponent") as HealthComponent
 	_enemies = _world.get_node("Enemies") as Node3D
 	_attacks = _world.get_node("Attacks") as Node3D
+	_orbs = _world.get_node("AetherOrbs") as Node3D
 	_health.health_changed.connect(_update_health)
 	_health.died.connect(_end_run)
 
@@ -97,6 +104,10 @@ func _start_run() -> void:
 	_update_health(_health.current_health, _health.max_health)
 	_time_label.text = "SURVIVED  00:00"
 	_defeated_label.text = "DEFEATED  0"
+	if _aether_pulse != null:
+		_aether_pulse.kill()
+	_aether_label.modulate = Color.WHITE
+	_aether_label.text = "AETHER  0"
 	_update_dash()
 	_restart_pending = false
 	_running = true
@@ -116,16 +127,36 @@ func _spawn_enemy() -> void:
 		enemy.target = _player
 		enemy.attack_parent = _attacks
 		var health := enemy.get_node("HealthComponent") as HealthComponent
-		health.died.connect(_on_enemy_defeated)
+		health.died.connect(_on_enemy_defeated.bind(enemy, enemy.aether_reward))
 		_enemies.add_child(enemy)
 		return
 
 
-func _on_enemy_defeated() -> void:
+func _on_enemy_defeated(enemy: Node3D, reward: int) -> void:
 	if not _running:
 		return
 	defeated += 1
 	_defeated_label.text = "DEFEATED  %d" % defeated
+	if reward <= 0:
+		return
+	var orb := AETHER_ORB.instantiate() as AetherOrb
+	orb.amount = reward
+	orb.player = _player
+	orb.position = _orbs.to_local(enemy.global_position)
+	orb.absorbed.connect(_on_aether_absorbed)
+	_orbs.add_child(orb)
+
+
+func _on_aether_absorbed(amount: int) -> void:
+	if not _running:
+		return
+	aether += amount
+	_aether_label.text = "AETHER  %d" % aether
+	if _aether_pulse != null:
+		_aether_pulse.kill()
+	_aether_label.modulate = Color(1.55, 1.25, 1.1)
+	_aether_pulse = create_tween()
+	_aether_pulse.tween_property(_aether_label, "modulate", Color.WHITE, 0.24)
 
 
 func _update_health(current: float, maximum: float) -> void:
@@ -143,6 +174,7 @@ func _end_run() -> void:
 	_running = false
 	_player.set_physics_process(false)
 	_player.velocity = Vector3.ZERO
+	_orbs.queue_free()
 	_world.set_deferred("process_mode", Node.PROCESS_MODE_DISABLED)
 	_summary_result.text = "Survived %s\nEnemies defeated  %d" % [_format_time(int(survival_time)), defeated]
 	_summary.show()

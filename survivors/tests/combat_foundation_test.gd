@@ -39,6 +39,7 @@ func _initialize() -> void:
 		_test_run_lifecycle,
 		_test_dash_movement,
 		_test_dash_collision_and_damage,
+		_test_aether_collection,
 	]
 	for test_case in cases:
 		_fixture = Node3D.new()
@@ -807,4 +808,71 @@ func _test_dash_collision_and_damage() -> bool:
 	_expect(player.position.x > 19.4 and player.position.x < 19.7
 		and player.dash_recharge_time() > 1.5,
 		"dash stops at the arena wall and still spends its charge")
+	return true
+
+
+func _test_aether_collection() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.spawn_interval = 30.0
+	_fixture.add_child(run)
+	var world := run.get_node("World") as Node3D
+	var player := world.get_node("Player") as PlayerController
+	var orbs := world.get_node("AetherOrbs") as Node3D
+	var enemies := world.get_node("Enemies") as Node3D
+	var label := run.get_node("HUD/Stats/Readout/Aether") as Label
+	_expect(run.aether == 0 and label.text == "AETHER  0", "run starts with no Aether")
+
+	run._spawn_enemy()
+	var enemy := enemies.get_child(0) as SkeletonMinion
+	var death_position := Vector3(5.0, 0.0, 0.0)
+	enemy.global_position = death_position
+	enemy.health_component.take_damage(20.0)
+	enemy.health_component.take_damage(20.0)
+	_expect(orbs.get_child_count() == 1 and run.aether == 0, "one skeleton death drops one orb without credit")
+	if orbs.get_child_count() != 1:
+		return true
+	var orb := orbs.get_child(0) as AetherOrb
+	_expect(orb.amount == 1 and orb.global_position.is_equal_approx(death_position),
+		"skeleton drops one unit of Aether at its death location")
+	await _settle_overlaps()
+	_expect(orb.global_position.is_equal_approx(death_position), "unattracted orb waits outside range")
+	orb.get_node("Visuals").free()
+	player.global_position = death_position + Vector3.RIGHT * 1.8
+	orb._physics_process(0.1)
+	var first_step := death_position + Vector3.RIGHT * 0.8
+	_expect(orb.global_position.is_equal_approx(first_step), "orb is attracted within two meters and travels at eight meters per second")
+	player.global_position = first_step + Vector3.BACK * 3.0
+	orb._physics_process(0.1)
+	_expect(orb.global_position.is_equal_approx(first_step + Vector3.BACK * 0.8),
+		"latched orb keeps following a moving player outside the attraction radius")
+	player.global_position = orb.global_position + Vector3.RIGHT * 0.4
+	orb._physics_process(0.02)
+	orb._physics_process(0.02)
+	_expect(run.aether == 1 and label.text == "AETHER  1" and label.modulate.r > 1.0,
+		"entering the absorption radius credits one Aether and pulses the HUD once")
+	await _settle_overlaps()
+	_expect(not is_instance_valid(orb) and orbs.get_child_count() == 0 and run.aether == 1,
+		"absorbed orb is removed and cannot be credited again")
+
+	run._spawn_enemy()
+	var second := enemies.get_child(enemies.get_child_count() - 1) as SkeletonMinion
+	second.global_position = Vector3(-5.0, 0.0, 0.0)
+	second.health_component.take_damage(20.0)
+	var uncollected := orbs.get_child(0) as AetherOrb
+	run.request_restart()
+	await _settle_overlaps()
+	_expect(not is_instance_valid(uncollected) and run.aether == 0 and label.text == "AETHER  0",
+		"restart removes uncollected Aether and clears the balance")
+
+	var fresh := run.get_node("World") as Node3D
+	var fresh_orbs := fresh.get_node("AetherOrbs") as Node3D
+	run._spawn_enemy()
+	var fresh_enemy := fresh.get_node("Enemies").get_child(0) as SkeletonMinion
+	fresh_enemy.health_component.take_damage(20.0)
+	_expect(fresh_orbs.get_child_count() == 1, "new run can drop Aether again")
+	var health := fresh.get_node("Player/HealthComponent") as HealthComponent
+	health.take_damage(health.max_health)
+	await _settle_overlaps()
+	_expect(not is_instance_valid(fresh_orbs) and run.aether == 0,
+		"run end removes uncollected orbs without credit")
 	return true

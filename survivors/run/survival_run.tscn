@@ -50,6 +50,11 @@ text = "SURVIVED  00:00"
 layout_mode = 2
 text = "DEFEATED  0"
 
+[node name="Aether" type="Label" parent="HUD/Stats/Readout"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.84, 1, 1)
+text = "AETHER  0"
+
 [node name="Dash" type="Label" parent="HUD/Stats/Readout"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.61, 0.92, 0.85, 1)

@@ -20,6 +20,8 @@ const STRIKE_SCENE := preload("res://attacks/melee/enemy_strike/enemy_strike.tsc
 @export_range(0.1, 5.0, 0.05, "or_greater") var attack_depth: float = 1.55
 @export_group("Lifecycle")
 @export_range(0.0, 2.0, 0.01) var death_cleanup_delay: float = 0.45
+@export_group("Rewards")
+@export_range(0, 20, 1, "or_greater") var aether_reward: int = 1
 
 var target: Node3D
 var attack_parent: Node3D

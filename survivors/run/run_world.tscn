@@ -71,6 +71,8 @@ shape = SubResource("Wall")
 
 [node name="Enemies" type="Node3D" parent="."]
 
+[node name="AetherOrbs" type="Node3D" parent="."]
+
 [node name="Player" parent="." instance=ExtResource("1_player")]
 
 [node name="GameCamera" type="Camera3D" parent="." node_paths=PackedStringArray("target")]
