@@ -1,7 +1,18 @@
 [gd_scene format=3 uid="uid://5eub7y023lr7"]
 
 [ext_resource type="Script" uid="uid://bvpu2e73wp7e0" path="res://weapons/melee/sword.gd" id="1_7wvyk"]
-[node name="Sword" type="Node" unique_id=2047701609]
+[ext_resource type="Script" path="res://skills/skill_runtime.gd" id="2_runtime"]
+[ext_resource type="Script" path="res://skills/skill_definition.gd" id="3_definition"]
+
+[sub_resource type="Resource" id="SlashDefinition"]
+script = ExtResource("3_definition")
+
+[node name="Sword" type="Node" unique_id=2047701609 node_paths=PackedStringArray("executor")]
+script = ExtResource("2_runtime")
+definition = SubResource("SlashDefinition")
+executor = NodePath("Executor")
+
+[node name="Executor" type="Node" parent="."]
 script = ExtResource("1_7wvyk")
 
 [node name="AttackCooldown" type="Timer" parent="." unique_id=2062826560]

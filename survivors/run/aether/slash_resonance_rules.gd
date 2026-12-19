@@ -3,14 +3,11 @@ extends Resource
 
 enum Kind { POWER, EXPANSION, HASTE, ECHO }
 
-const TITLES := ["Power", "Expansion", "Haste", "Echo"]
-
 @export_range(1, 3) var slot_count: int = 3
-@export_group("Maximum Levels")
-@export_range(1, 50) var power_max: int = 10
-@export_range(1, 50) var expansion_max: int = 10
-@export_range(1, 50) var haste_max: int = 10
-@export_range(1, 50) var echo_max: int = 10
+@export var power: ResonanceDefinition = ResonanceDefinition.new("Power")
+@export var expansion: ResonanceDefinition = ResonanceDefinition.new("Expansion")
+@export var haste: ResonanceDefinition = ResonanceDefinition.new("Haste")
+@export var echo: ResonanceDefinition = ResonanceDefinition.new("Echo")
 @export_group("Bonuses Per Level")
 @export_range(0.0, 1.0, 0.01) var power_per_level: float = 0.25
 @export_range(0.0, 1.0, 0.01) var expansion_per_level: float = 0.15
@@ -24,8 +21,8 @@ const TITLES := ["Power", "Expansion", "Haste", "Echo"]
 @export_range(0.02, 2.0, 0.01) var echo_repeat_delay: float = 0.12
 
 
-func max_level(kind: int) -> int:
-	return [power_max, expansion_max, haste_max, echo_max][kind]
+func catalog() -> Array[ResonanceDefinition]:
+	return [power, expansion, haste, echo]
 
 
 func echo_damage_factor(level: int) -> float:

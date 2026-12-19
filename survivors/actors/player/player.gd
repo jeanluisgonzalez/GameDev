@@ -20,7 +20,7 @@ var _dash_speed: float
 var _dash_time_left: float = 0.0
 var _dash_cooldown_left: float = 0.0
 
-@onready var sword: Sword = $Sword
+@onready var slash_skill: SkillRuntime = $Sword
 
 
 func _notification(what: int) -> void:
@@ -49,7 +49,7 @@ func update_slash_hold(attack_parent: Node3D) -> void:
 
 func attack_with_sword(attack_parent: Node3D, cursor_position: Vector2) -> void:
 	_update_aim(get_viewport().get_camera_3d(), cursor_position)
-	sword.attack(attack_parent, global_position, _world_facing())
+	slash_skill.activate(attack_parent, global_position, _world_facing())
 
 
 func try_dash(cursor_position: Vector2) -> bool:

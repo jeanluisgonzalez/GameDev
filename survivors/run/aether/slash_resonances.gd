@@ -1,32 +1,12 @@
 class_name SlashResonances
-extends RefCounted
+extends SkillResonances
 
 var rules: SlashResonanceRules
-var _levels: Dictionary[int, int] = {}
 
 
 func _init(config: SlashResonanceRules) -> void:
+	super(config.catalog(), config.slot_count)
 	rules = config
-
-
-func level_of(kind: int) -> int:
-	return _levels.get(kind, 0)
-
-
-func valid_choices() -> Array[int]:
-	var choices: Array[int] = []
-	for kind in range(SlashResonanceRules.TITLES.size()):
-		var level := level_of(kind)
-		if level < rules.max_level(kind) and (level > 0 or _levels.size() < rules.slot_count):
-			choices.append(kind)
-	return choices
-
-
-func select(kind: int) -> bool:
-	if kind not in valid_choices():
-		return false
-	_levels[kind] = level_of(kind) + 1
-	return true
 
 
 func damage_factor() -> float:

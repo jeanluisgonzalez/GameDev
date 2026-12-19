@@ -46,6 +46,7 @@ func _initialize() -> void:
 		_test_aether_leveling,
 		_test_leveling_hud_and_reset,
 		_test_resonance_limits,
+		_test_independent_skill_runtimes,
 		_test_resonant_slash,
 		_test_echo_fast_attacks,
 		_test_exhausted_resonance_rewards,
@@ -245,17 +246,16 @@ func _test_collision_filtering() -> bool:
 
 
 func _test_sword() -> bool:
-	var sword := SWORD_SCENE.instantiate() as Sword
-	sword.damage = 7.0
+	var sword := SWORD_SCENE.instantiate() as SkillRuntime
 	_fixture.add_child(sword)
 	var surviving := _add_health(20.0)
 	var lethal := _add_health(6.0)
 	_add_hurtbox(surviving, Vector3(-0.6, 0.0, 1.25), ENEMY_HURTBOX_LAYER)
 	_add_hurtbox(lethal, Vector3(0.6, 0.0, 1.25), ENEMY_HURTBOX_LAYER)
 	await _settle_overlaps()
-	var slash := sword.attack(_fixture, Vector3.ZERO, Vector3.BACK)
+	var slash := sword.activate(_fixture, Vector3.ZERO, Vector3.BACK) as SlashAttack
 	_expect(slash != null and slash.get_parent() == _fixture,
-		"Sword.attack works without a current scene and uses its explicit parent")
+		"Slash activation works without a current scene and uses its explicit parent")
 	_expect(slash != null and slash.global_transform.is_equal_approx(Transform3D.IDENTITY),
 		"identity attack parent preserves the requested world pose")
 	_expect(surviving.current_health == 20.0 and lethal.current_health == 6.0,
@@ -273,7 +273,7 @@ func _test_transformed_attack_parent() -> bool:
 		Vector3(18.0, -3.0, 9.0)
 	)
 	_fixture.add_child(attacks)
-	var sword := SWORD_SCENE.instantiate() as Sword
+	var sword := SWORD_SCENE.instantiate() as SkillRuntime
 	_fixture.add_child(sword)
 	var origin := Vector3(3.0, 0.0, -5.0)
 	var world_pose := Transform3D(Basis(Vector3.UP, PI / 2.0), origin)
@@ -281,16 +281,16 @@ func _test_transformed_attack_parent() -> bool:
 	_add_hurtbox(target, origin + Vector3.RIGHT * 1.25, ENEMY_HURTBOX_LAYER)
 	var behind := _add_health(20.0)
 	_add_hurtbox(behind, origin + Vector3.LEFT * 1.25, ENEMY_HURTBOX_LAYER)
-	_expect(sword.attack(null, origin, Vector3.RIGHT) == null, "absent attack parent rejects spawn")
-	_expect(sword.attack(attacks, origin, Vector3.UP) == null, "vertical-only aim rejects spawn")
+	_expect(sword.activate(null, origin, Vector3.RIGHT) == null, "absent attack parent rejects spawn")
+	_expect(sword.activate(attacks, origin, Vector3.UP) == null, "vertical-only aim rejects spawn")
 
-	var slash := sword.attack(attacks, origin, Vector3(3.0, 2.0, 0.0))
+	var slash := sword.activate(attacks, origin, Vector3(3.0, 2.0, 0.0)) as SlashAttack
 	_expect(slash != null and slash.get_parent() == attacks, "transformed parent owns the slash")
 	if slash == null:
 		return true
 	_expect(slash.global_transform.is_equal_approx(world_pose),
 		"translated, rotated, scaled parent preserves world origin, heading and size")
-	_expect(sword.attack(attacks, origin, Vector3.RIGHT) == null,
+	_expect(sword.activate(attacks, origin, Vector3.RIGHT) == null,
 		"successful attack starts the sword cooldown")
 	sword.free()
 	_expect(is_instance_valid(slash), "slash survives immediate removal of its spawning weapon")
@@ -308,9 +308,9 @@ func _test_transformed_attack_parent() -> bool:
 func _test_attack_owner_teardown() -> bool:
 	var attacks := Node3D.new()
 	_fixture.add_child(attacks)
-	var sword := SWORD_SCENE.instantiate() as Sword
+	var sword := SWORD_SCENE.instantiate() as SkillRuntime
 	_fixture.add_child(sword)
-	var slash := sword.attack(attacks, Vector3.ZERO, Vector3.BACK)
+	var slash := sword.activate(attacks, Vector3.ZERO, Vector3.BACK) as SlashAttack
 	_expect(is_instance_valid(slash), "teardown fixture spawns an attack")
 	attacks.free()
 	_expect(not is_instance_valid(slash) and is_instance_valid(sword),
@@ -551,7 +551,8 @@ func _run_presentation_case(strip_visuals: bool) -> Array:
 	var enemy_position := enemy.position
 	_expect(player_position.x > 0.5 and enemy_position.x < enemy_before_input.x,
 		"player moves and enemy pursues with visual removal set to %s" % strip_visuals)
-	player.sword.damage = 20.0
+	player.slash_skill.definition = player.slash_skill.definition.duplicate() as SkillDefinition
+	player.slash_skill.definition.damage = 20.0
 	var camera := combat.get_node("GameCamera") as Camera3D
 	var aim := camera.unproject_position(player.global_position + Vector3.RIGHT * 3.0)
 	player.attack_with_sword(attacks, aim)
@@ -747,7 +748,7 @@ func _test_run_lifecycle() -> bool:
 	var fresh_health := fresh_player.get_node("HealthComponent") as HealthComponent
 	_expect(not summary.visible and run.defeated == 0 and run.survival_time < run.spawn_interval
 		and fresh_health.current_health == fresh_health.max_health
-		and fresh_player.position.is_zero_approx() and fresh_player.sword.attack_cooldown.is_stopped()
+		and fresh_player.position.is_zero_approx() and fresh_player.slash_skill.attack_cooldown.is_stopped()
 		and fresh.get_node("Enemies").get_child_count() == 0,
 		"restart restores health, position, cooldown, clock, count, and initial spawn delay")
 
@@ -781,7 +782,8 @@ func _test_slash_hold_input() -> bool:
 		if child is SlashAttack:
 			launches.append(child.get_instance_id())
 	)
-	player.sword.cooldown = 0.1
+	player.slash_skill.definition = player.slash_skill.definition.duplicate() as SkillDefinition
+	player.slash_skill.definition.cooldown = 0.1
 	var press := _left_click(Vector2(200, 120))
 	Input.action_press(&"sword_attack")
 	run._unhandled_input(press)
@@ -810,7 +812,7 @@ func _test_slash_hold_input() -> bool:
 
 	var echo := SlashResonances.new(run.slash_rules)
 	echo.select(SlashResonanceRules.Kind.ECHO)
-	player.sword.resonances = echo
+	player.slash_skill.resonances = echo
 	Input.action_press(&"sword_attack")
 	run._unhandled_input(press)
 	Input.action_release(&"sword_attack")
@@ -846,7 +848,7 @@ func _test_dash_movement() -> bool:
 	Input.action_release(&"move_right")
 	_expect(started and visual_flash.visible and player_visual.global_basis.z.is_equal_approx(Vector3.RIGHT),
 		"starting a movement dash gives visual feedback without changing mouse facing")
-	_expect(not player.try_dash(cursor) and player.sword.attack_cooldown.is_stopped(),
+	_expect(not player.try_dash(cursor) and player.slash_skill.attack_cooldown.is_stopped(),
 		"dash uses one charge and leaves the sword cooldown available")
 
 	for tick in range(9):
@@ -1057,7 +1059,7 @@ func _test_leveling_hud_and_reset() -> bool:
 
 func _test_resonance_limits() -> bool:
 	var rules := SlashResonanceRules.new()
-	rules.power_max = 2
+	rules.power.maximum_level = 2
 	var build := SlashResonances.new(rules)
 	var power := SlashResonanceRules.Kind.POWER
 	var expansion := SlashResonanceRules.Kind.EXPANSION
@@ -1086,13 +1088,45 @@ func _test_resonance_limits() -> bool:
 	return true
 
 
+func _test_independent_skill_runtimes() -> bool:
+	var rules := SlashResonanceRules.new()
+	var first := SWORD_SCENE.instantiate() as SkillRuntime
+	var second := SWORD_SCENE.instantiate() as SkillRuntime
+	second.definition = first.definition
+	first.resonances = SlashResonances.new(rules)
+	second.resonances = SlashResonances.new(rules)
+	_fixture.add_child(first)
+	_fixture.add_child(second)
+	var power := SlashResonanceRules.Kind.POWER
+	first.resonances.select(power)
+	first.resonances.select(power)
+	_expect(first.resonances.level_of(power) == 2 and second.resonances.level_of(power) == 0
+		and first.definition == second.definition and rules.power.maximum_level == 10,
+		"two skills share definitions while keeping separate acquired levels")
+	var first_wave := first.activate(_fixture, Vector3.ZERO, Vector3.BACK) as SlashAttack
+	_expect(first_wave != null and is_equal_approx(first_wave.damage, 10.5)
+		and second.attack_cooldown.is_stopped(), "first skill does not start the second cooldown")
+	second.definition = first.definition.duplicate() as SkillDefinition
+	second.definition.damage = 8.0
+	second.definition.cooldown = 0.45
+	var second_wave := second.activate(_fixture, Vector3.ZERO, Vector3.RIGHT) as SlashAttack
+	_expect(second_wave != null and is_equal_approx(second_wave.damage, 8.0)
+		and is_equal_approx(second.attack_cooldown.wait_time, 0.45)
+		and is_equal_approx(first.attack_cooldown.wait_time, 1.0 / 0.75),
+		"each skill can activate with its own damage and cooldown configuration")
+	_expect(first.activate(_fixture, Vector3.ZERO, Vector3.BACK) == null
+		and second.activate(_fixture, Vector3.ZERO, Vector3.RIGHT) == null,
+		"both runtimes enforce their own readiness")
+	return true
+
+
 func _test_resonant_slash() -> bool:
 	var rules := SlashResonanceRules.new()
 	var build := SlashResonances.new(rules)
 	build.select(SlashResonanceRules.Kind.POWER)
 	build.select(SlashResonanceRules.Kind.EXPANSION)
 	build.select(SlashResonanceRules.Kind.ECHO)
-	var sword := SWORD_SCENE.instantiate() as Sword
+	var sword := SWORD_SCENE.instantiate() as SkillRuntime
 	sword.resonances = build
 	_fixture.add_child(sword)
 	var attacks := Node3D.new()
@@ -1104,7 +1138,7 @@ func _test_resonant_slash() -> bool:
 		if child is SlashAttack:
 			waves.append(child)
 	)
-	var slash := sword.attack(attacks, Vector3.ZERO, Vector3.BACK)
+	var slash := sword.activate(attacks, Vector3.ZERO, Vector3.BACK) as SlashAttack
 	_expect(slash != null and is_equal_approx(sword.attack_cooldown.wait_time, (1.0 / 0.75) / 1.10),
 		"Echo's frequency bonus applies to the revised base cooldown")
 	_expect(waves.size() == 1 and slash.global_basis.z.is_equal_approx(Vector3.BACK),
@@ -1137,8 +1171,9 @@ func _test_echo_fast_attacks() -> bool:
 	var build := SlashResonances.new(rules)
 	build.select(SlashResonanceRules.Kind.ECHO)
 	build.select(SlashResonanceRules.Kind.HASTE)
-	var sword := SWORD_SCENE.instantiate() as Sword
-	sword.cooldown = 0.05
+	var sword := SWORD_SCENE.instantiate() as SkillRuntime
+	sword.definition = sword.definition.duplicate() as SkillDefinition
+	sword.definition.cooldown = 0.05
 	sword.resonances = build
 	_fixture.add_child(sword)
 	var attacks := Node3D.new()
@@ -1148,15 +1183,15 @@ func _test_echo_fast_attacks() -> bool:
 		if child is SlashAttack:
 			headings.append(child.global_basis.z)
 	)
-	sword.attack(attacks, Vector3.ZERO, Vector3.BACK)
+	sword.activate(attacks, Vector3.ZERO, Vector3.BACK)
 	await create_timer(0.065).timeout
-	sword.attack(attacks, Vector3.ZERO, Vector3.RIGHT)
+	sword.activate(attacks, Vector3.ZERO, Vector3.RIGHT)
 	_expect(headings.size() == 2, "a fast second attack can start before the first Echo repeats")
 	await create_timer(0.23).timeout
 	_expect(headings.size() == 4 and headings[0].is_equal_approx(Vector3.BACK)
 		and headings[1].is_equal_approx(Vector3.RIGHT) and headings[2].is_equal_approx(Vector3.BACK)
 		and headings[3].is_equal_approx(Vector3.RIGHT), "accepted attacks retain both repeats and their own aim without queuing inputs")
-	sword.attack(attacks, Vector3.ZERO, Vector3.BACK)
+	sword.activate(attacks, Vector3.ZERO, Vector3.BACK)
 	attacks.queue_free()
 	await create_timer(0.20).timeout
 	_expect(not is_instance_valid(attacks) and headings.size() == 5,
@@ -1168,7 +1203,7 @@ func _test_exhausted_resonance_rewards() -> bool:
 	var run := RUN_SCENE.instantiate() as SurvivalRun
 	run.slash_rules = SlashResonanceRules.new()
 	run.slash_rules.slot_count = 1
-	run.slash_rules.power_max = 1
+	run.slash_rules.power.maximum_level = 1
 	_fixture.add_child(run)
 	run.slash_resonances.select(SlashResonanceRules.Kind.POWER)
 	run._on_aether_absorbed(35)

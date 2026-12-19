@@ -15,7 +15,9 @@ const SPAWN_DIRECTIONS := 16
 var survival_time: float = 0.0
 var defeated: int = 0
 var progression: AetherProgression
-var slash_resonances: SlashResonances
+var slash_resonances: SlashResonances:
+	get:
+		return _player.slash_skill.resonances as SlashResonances
 var _spawn_left: float
 var _last_second: int = -1
 var _running: bool = false
@@ -113,7 +115,6 @@ func _start_run() -> void:
 	defeated = 0
 	progression = AetherProgression.new(level_curve)
 	progression.level_gained.connect(_on_level_gained)
-	slash_resonances = SlashResonances.new(slash_rules)
 	_spawn_left = spawn_interval
 	_last_second = 0
 	_rng = RandomNumberGenerator.new()
@@ -122,7 +123,7 @@ func _start_run() -> void:
 	_world = WORLD.instantiate() as Node3D
 	add_child(_world)
 	_player = _world.get_node("Player") as PlayerController
-	_player.sword.resonances = slash_resonances
+	_player.slash_skill.resonances = SlashResonances.new(slash_rules)
 	_health = _player.get_node("HealthComponent") as HealthComponent
 	_enemies = _world.get_node("Enemies") as Node3D
 	_attacks = _world.get_node("Attacks") as Node3D
@@ -217,6 +218,7 @@ func _present_rewards() -> void:
 	_reward_choices.shuffle()
 	_reward_choices.resize(mini(_reward_choices.size(), _reward_buttons.size()))
 	_reward_remaining.text = "%d pending" % progression.pending_rewards
+	var catalog := slash_rules.catalog()
 	for index in range(_reward_buttons.size()):
 		var button := _reward_buttons[index]
 		button.visible = index < _reward_choices.size()
@@ -224,7 +226,7 @@ func _present_rewards() -> void:
 			var kind := _reward_choices[index]
 			var level := slash_resonances.level_of(kind) + 1
 			button.text = "%s  ·  Lv %d\n%s" % [
-				SlashResonanceRules.TITLES[kind], level, slash_rules.describe(kind, level),
+				catalog[kind].title, level, slash_rules.describe(kind, level),
 			]
 	_reward_menu.show()
 	get_tree().paused = true
@@ -254,10 +256,11 @@ func _close_rewards() -> void:
 
 func _update_build() -> void:
 	var entries := PackedStringArray()
-	for kind in range(SlashResonanceRules.TITLES.size()):
+	var catalog := slash_rules.catalog()
+	for kind in range(catalog.size()):
 		var level := slash_resonances.level_of(kind)
 		if level > 0:
-			entries.append("%s Lv %d" % [SlashResonanceRules.TITLES[kind], level])
+			entries.append("%s Lv %d" % [catalog[kind].title, level])
 	_build_text.text = "SLASH  %d / %d\n%s" % [entries.size(), slash_rules.slot_count, "\n".join(entries)]
 
 

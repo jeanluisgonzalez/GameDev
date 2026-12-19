@@ -13,7 +13,7 @@ Scope follows the [game design](GAME_DESIGN.md). Follow the technical developmen
 | WP-05.2 · Aether Collection | Enemies release Aether orbs that the player attracts and absorbs. Show accumulated Aether in the HUD. | Complete. All 139 regression assertions, four smoke runs, and seven human playtest checks passed. The project owner approved attraction, absorption, orb presentation, and HUD feedback. |
 | WP-05.3 · Aether Leveling | Add an Inspector-editable character level curve, progress HUD, and one pending reward per gained level. | Complete. All 152 regression assertions and four smoke runs passed. The project owner approved leveling, the progress bar, and level-up behavior after playtesting. |
 | WP-05.4 · Resonance Selection | Paused rewards for Power, Expansion, Haste, and Echo across three configurable Slash slots. The combat baseline includes translucent wind visuals, sequential Echo, and Hold-to-Attack. Dodge remains independent. | Complete. All 185 regression assertions and four smoke runs passed. The project owner approved integration. Combat tuning remains provisional under the Perceptible Power Growth principle. |
-| WP-06 · Performance Validation | Representative workloads, churn and recovery checks, and measured optimization where justified. | Start pursuit measurements after WP-03. Full combat measurements use WP-04–05. Record hardware, workload, timings, and population recovery. |
+| WP-06 · Skill Runtime Foundation | Separate activation, cooldown, per-skill Resonances, and attack execution using the existing Slash. | Verify that two runtime instances keep separate cooldowns and acquired levels while sharing definitions. Validate the existing gameplay before integration. |
 | WP-07 · Game Feel and Playtesting | Readability, combat feedback, animation polish, temporary audio, balancing, and replayability checks. | Improve incrementally during earlier packages. Use repeated playable runs to assess the design validation criteria. |
 
 ## Technical debt
@@ -27,9 +27,9 @@ P0 is prerequisite work. P1 belongs in the prototype. P2 follows gameplay valida
 | TD-003 | P0 | Closed in WP-03. Native presentation scenes subscribe to local gameplay state. Movement and combat are covered with presentation removed. |
 | TD-004 | P0 | Closed in WP-03. A gameplay timer bounds enemy cleanup with native, absent, or paused presentation. |
 | TD-005 | P0 | Closed in WP-03. Executable checks cover health, hit policy, sword damage, attack placement and teardown, enemy cleanup, and native/empty presentation parity. |
-| TD-006 | P1 | Combat tuning and mutable stats have ambiguous ownership. Establish definition and instance boundaries in WP-05 and verify upgrade isolation. |
+| TD-006 | P1 | WP-06 separates shared skill and Resonance definitions from instance cooldowns and acquired levels. Verify isolation before integration. |
 | TD-007 | P1 | The WP-02 slash visual and collision arc share dimensions and move together. Recheck visible coverage at gameplay camera distance after range changes. |
-| TD-008 | P1 | Single-enemy scenes provide no representative performance baseline. Measure controlled workloads and cleanup in WP-06. Scaling risks remain unmeasured. |
+| TD-008 | P1 | Single-enemy scenes provide no representative performance baseline. Measure controlled workloads and cleanup in future performance validation. Scaling risks remain unmeasured. |
 | TD-009 | P2 | Typing and naming are uneven, visual behavior is duplicated, and target acquisition assumes player-first initialization. Improve locally when touching the relevant contracts. |
 | TD-010 | P0 | The Codex sandbox can fail to run Godot headless. Manual and authorized out-of-sandbox runs are validated operational workarounds. The limitation remains open. Follow the execution rules in AGENTS.md. |
 | TD-011 | P2 | A test scratch scene and an animation resource with no known authored reference are tracked. Verify their purpose and obtain separate approval for any removal. |
