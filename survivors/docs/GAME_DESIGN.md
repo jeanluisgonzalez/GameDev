@@ -42,6 +42,12 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 - **Experimental.** Texture resolution, palette, lighting, shaders, spawn tuning, and performance workloads remain adjustable. See [architecture](ARCHITECTURE.md) for the provisional workloads.
 - **Open design decisions.** Final enemy designs, stats, Resonance effects and values, and Aether progression curves remain open.
 
+## Perceptible Power Growth
+
+Every level-up upgrade should produce a noticeable gameplay improvement. Prototype and MVP power scaling may intentionally be exaggerated. Prioritize satisfying combat, distinct build identities, and powerful combinations over commercial balance.
+
+Keep progression values, modifiers, and scaling curves configurable. Difficulty must not automatically compensate for player build strength. Final balancing follows gameplay validation.
+
 ## Validation
 
 Playtests should establish whether movement responds promptly, Slash and Dodge work well together, Resonance choices matter, and power growth is perceptible. Repeated runs should reveal meaningful build choices and remain readable and performant at representative loads.
