@@ -33,11 +33,13 @@ The run creates fresh Aether progression state using its read-only level-curve R
 
 The player scene registers skills by composing direct `SkillRuntime` children with definitions and executors. The run collects those runtimes, offers one choice per eligible skill, and enforces the equipped limit. Level zero represents a locked skill. Restart instantiates a fresh world, restoring authored starting levels. Automatic runtimes request activation from the run once acquired. The HUD reads the same stat resolver used by activation.
 
-The shared definition owns base stats, milestone targets, level caps, and per-stat limits. Milestones are sorted by level and interpreted relative to the first target, so editing a base stat rescales its entire progression. Interpolation is linear, holds at the final milestone, and rounds blade count down. Each activation sends an independent resolved stat snapshot to its executor. The active cooldown keeps its original timing when a skill is upgraded. The next activation uses the new level.
+The shared definition owns base stats, milestone targets, level caps, and per-stat limits. Slash uses direct multipliers of its base stats. Orbiting Blade uses absolute targets normalized to the first target, so editing a base stat rescales its progression. Interpolation is linear, holds at the final milestone, and rounds blade count down. Each activation sends an independent resolved stat snapshot to its executor. The active cooldown keeps its original timing when a skill is upgraded. The next activation uses the new level.
 
 The legacy Resonance definitions and modifier execution remain available for future migration. Normal rewards grant skill levels. When an optional legacy build is supplied, its modifiers layer over resolved level stats. Sword snapshots wave damage, size, origin, and direction for run-owned Echo repeats. Repeats pause with the run, are removed on restart, and have independent hit history. The slash scene separately configures speed, travel cap, damage lifetime, visual lifetime, and fade duration. Its procedural wind sheet uses the same radii and arc angle as collision. Dodge stays independent of active skills.
 
 Spawned skeletons receive the current player and attack container. They stop to commit a direction and spawn a warning, then briefly enable a single-hit strike against the player hurtbox before recovering. The warning and active flash use the strike footprint. Gameplay phase changes come from physics, and killing a skeleton during preparation cancels its pending strike.
+
+The run scene exposes spawn-rate stages by active seconds, the base spawn interval, and an enemy instance limit. Spawn progress carries across rate boundaries. Spawn opportunities skipped at capacity are discarded. The cap counts enemy nodes through death cleanup to bound actual instance load. Stages affect cadence only and use the same distance and bounded-arena placement rules.
 
 ## Verification
 
@@ -51,5 +53,7 @@ Use executable regressions for health, hit policy, transformed attack parents, a
 ## Preliminary performance strategy
 
 The initial target is 60 FPS with a 16.67 ms frame budget. Experimental enemy counts are 50, 100, 250, 300, 500, and 1,000. The provisional reference is 300 enemies, 100 projectiles, and 3 active weapon instances. Target hardware and final acceptance workload remain open.
+
+WP-08 measured headless Godot 4.7.2 on an AMD Ryzen 5 5600G with fixed 60 Hz, spawn RNG seed 2026, and a stationary player with extended health. The production spawner filled caps of 30, 75, and 150 at the ×3, ×8, and ×15 stages. After 90 warm-up ticks, the next 180 ticks gave p95 wall times of 1.23, 3.52, and 7.05 ms respectively. This workload includes enemy pursuit and attacks. Rendered frame time and skill combat under these loads remain for playtesting.
 
 Begin with direct pursuit, CharacterBody3D, simple shapes and narrow masks, target queries when needed, bounded lifetimes, shared meshes and materials, and lightweight animations. Separate headless simulation measurements from graphical frame times. Measure steady loads, bursts, and cleanup before considering pooling, MultiMesh, spatial partitioning, centralized processing, or reduced AI tick rates. ECS, multithreading, and native extensions are deferred.

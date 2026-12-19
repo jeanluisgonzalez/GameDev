@@ -12,19 +12,21 @@ The prototype loop is **Move → Fight → Defeat Abyss creatures → Absorb Aet
 
 - One bounded arena with responsive planar movement and an elevated follow camera.
 - Slash is the initial active skill. Dodge is a basic defensive move with an independent cooldown.
-- Continuous configurable spawning. Defeated Abyss creatures provide Aether for progression.
+- Continuous configurable spawning grows the horde with active run time. Defeated Abyss creatures provide Aether for progression.
 - Play until death or voluntary restart. There is no mandatory time limit. Elapsed time can be recorded for playtesting without changing difficulty.
 
-WP-04 starts directly with the manual sword and one continuously spawning skeleton type at constant difficulty. WASD moves relative to the camera at the same speed on diagonals. The player faces the mouse independently of movement, including while idle. Click or hold the left mouse button to Slash toward the cursor. Holding uses the skill cooldown. After reward selection, a fresh click starts a new hold. The player can advance, backpedal, strafe, or move diagonally while aiming and attacking.
+The run starts directly with the manual sword and one continuously spawning skeleton type. WASD moves relative to the camera at the same speed on diagonals. The player faces the mouse independently of movement, including while idle. Click or hold the left mouse button to Slash toward the cursor. Holding uses the skill cooldown. After reward selection, a fresh click starts a new hold. The player can advance, backpedal, strafe, or move diagonally while aiming and attacking.
 
 Skeletons telegraph a committed directional strike for 0.45 seconds, strike for 0.15 seconds, then recover for 0.5 seconds. Physical contact alone deals no damage. The HUD shows health, survival time, and defeated enemies. The player can restart during the run or from the death summary.
+
+The provisional rate is one skeleton every two seconds during the first minute. At 1, 2, 3, 5, 7, 10, and 15 active minutes, the rate becomes ×1.5, ×2, ×3, ×5, ×8, ×12, and ×15 respectively. Pause freezes this clock. Skeleton stats and behavior stay constant across stages and builds. The initial safety limit is 150 enemy instances.
 
 The WP-04 playtest passed all functional checks. The project owner found movement, mouse aiming, and manual attacks natural. Skeleton attacks were readable and avoidable, and their timing felt satisfactory. Combat was already enjoyable with the native placeholders. Animation polish can follow in later game-feel work.
 
 ## Current skills and Aether progression
 
-- **Slash** starts equipped at level 1. Skill upgrades increase its damage, linear attack dimensions, and attack frequency. The initial cap is level 30.
-- Starting Slash deals 7 damage with a cooldown of about 1.33 seconds. Its linear dimensions are 80% of the previous baseline, travel speed is 8 meters per second, and travel is capped at 1.44 meters. The damage window lasts 0.18 seconds, and the visual fades over 0.18 seconds within a 0.27-second lifetime. The lingering visual stays at its final position after damage ends.
+- **Slash** starts equipped at level 1. It deals 14 damage with a cooldown of about 1.33 seconds. By its provisional level-50 cap it deals 1,400 damage, reaches five times the original linear attack dimensions, and has a 0.20-second cooldown. The sweep remains directional.
+- Slash travels at 8 meters per second, up to 1.44 meters. The damage window lasts 0.18 seconds, and the visual fades over 0.18 seconds within a 0.27-second lifetime. The lingering visual stays at its final position after damage ends.
 - Slash uses a translucent silver-blue air crescent with a sharp leading edge, soft tips, and wind trails. Its opacity, color, edge, and trail strength are editable on its shader material.
 - WP-05.1 added Dodge. Left Shift dodges in the current WASD direction, or toward the mouse while stationary. Facing stays mouse-controlled. Dodge respects collision and grants neither damage nor invulnerability. Provisional tuning is one charge, 3 meters over 0.15 seconds, and a 2-second cooldown.
 - WP-05.2 adds Aether absorption. A defeated skeleton releases one orb worth one Aether. Orbs wait at the death location and follow once the player comes within 2 meters. Provisional attraction speed is 8 meters per second, with absorption within 0.3 meters. Aether and uncollected orbs reset on restart.

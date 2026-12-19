@@ -39,6 +39,7 @@ func _initialize() -> void:
 		_test_enemy_strike,
 		_test_enemy_strike_dodge,
 		_test_run_lifecycle,
+		_test_spawn_progression,
 		_test_orbiting_blade,
 		_test_orbiting_blade_continuity,
 		_test_slash_hold_input,
@@ -48,6 +49,7 @@ func _initialize() -> void:
 		_test_aether_leveling,
 		_test_leveling_hud_and_reset,
 		_test_skill_progression,
+		_test_advanced_slash,
 		_test_advanced_orbiting_blade,
 		_test_resonance_limits,
 		_test_independent_skill_runtimes,
@@ -265,7 +267,7 @@ func _test_sword() -> bool:
 	_expect(surviving.current_health == 20.0 and lethal.current_health == 6.0,
 		"sword does not damage targets before a physics overlap")
 	await _settle_overlaps()
-	_expect(surviving.current_health == 13.0, "slash applies configured sword damage via overlap")
+	_expect(surviving.current_health == 6.0, "level-one Slash applies 14 damage via overlap")
 	_expect(lethal.current_health == 0.0 and lethal.is_dead(), "the same slash can kill a target")
 	return true
 
@@ -302,7 +304,7 @@ func _test_transformed_attack_parent() -> bool:
 	_expect(slash.global_position.x > origin.x + 0.15
 		and is_equal_approx(slash.global_position.z, origin.z),
 		"transformed attack parent preserves the slash's world-space travel direction")
-	_expect(target.current_health == 13.0 and behind.current_health == 20.0,
+	_expect(target.current_health == 6.0 and behind.current_health == 20.0,
 		"independent slash damages only the target ahead at the requested world pose")
 	await create_timer(0.35).timeout
 	_expect(not is_instance_valid(slash), "independent slash expires on its own timer")
@@ -339,7 +341,7 @@ func _test_attack_without_visuals() -> bool:
 	var slash := attacks.get_child(0) as SlashAttack
 	slash.get_node("Visuals").free()
 	await _settle_overlaps()
-	_expect(target.current_health == 13.0, "slash still applies damage after its effect is removed")
+	_expect(target.current_health == 6.0, "slash still applies damage after its effect is removed")
 	await create_timer(0.35).timeout
 	_expect(not is_instance_valid(slash), "slash still expires after its effect is removed")
 	return true
@@ -468,8 +470,8 @@ func _test_slash_wave() -> bool:
 		"slash advances along captured facing after the player moves and turns")
 	_expect(visual.global_position.is_equal_approx(slash.hitbox.global_position),
 		"visual and hitbox travel together")
-	_expect(side.current_health == 13.0, "wide forward arc hits a target off the centerline")
-	_expect(close.current_health == 13.0, "close target is hit across overlapping arc segments")
+	_expect(side.current_health == 6.0, "wide forward arc hits a target off the centerline")
+	_expect(close.current_health == 6.0, "close target is hit across overlapping arc segments")
 	_expect(ahead.current_health == 20.0, "target beyond the initial arc has not yet been hit")
 	close_hurtbox.position = OUTSIDE
 	await _settle_overlaps()
@@ -477,9 +479,9 @@ func _test_slash_wave() -> bool:
 	close_hurtbox.position = slash.global_position + Vector3.BACK
 	await _settle_overlaps()
 	_expect(slash.hitbox.overlaps_area(close_hurtbox), "close target re-enters the moving arc")
-	_expect(close.current_health == 13.0, "re-entering the moving arc does not deal damage again")
+	_expect(close.current_health == 6.0, "re-entering the moving arc does not deal damage again")
 	await create_timer(0.3).timeout
-	_expect(ahead.current_health == 13.0, "moving arc reaches a target beyond its initial area")
+	_expect(ahead.current_health == 6.0, "moving arc reaches a target beyond its initial area")
 	_expect(out_of_reach.current_health == 20.0, "target outside short melee reach remains unharmed")
 	_expect(not is_instance_valid(slash), "moving slash expires automatically")
 	_expect(final_positions.size() == 1
@@ -771,6 +773,61 @@ func _test_run_lifecycle() -> bool:
 	await _settle_overlaps()
 	_expect(not is_instance_valid(fresh) and not summary.visible and dash_label.text == "DODGE  READY",
 		"restarting a live run clears dash state and restores its HUD indicator")
+	return true
+
+
+func _test_spawn_progression() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.active_enemy_limit = 18
+	_fixture.add_child(run)
+	run.set_physics_process(false)
+	var thresholds := [0.0, 60.0, 120.0, 180.0, 300.0, 420.0, 600.0, 900.0]
+	var rates := [1.0, 1.5, 2.0, 3.0, 5.0, 8.0, 12.0, 15.0]
+	var stage_boundaries_match := true
+	for index in range(thresholds.size()):
+		stage_boundaries_match = stage_boundaries_match and run._spawn_rate_at(thresholds[index]) == rates[index]
+		if index > 0:
+			stage_boundaries_match = stage_boundaries_match and run._spawn_rate_at(thresholds[index] - 0.01) == rates[index - 1]
+	_expect(stage_boundaries_match, "all spawn multipliers start at the approved active-time boundaries")
+
+	var enemies := run.get_node("World/Enemies")
+	var player := run.get_node("World/Player") as PlayerController
+	run._update_spawning(2.0)
+	_expect(enemies.get_child_count() == 1, "initial spawn cadence remains one skeleton every two seconds")
+	enemies.get_child(0).free()
+	run.survival_time = 900.0
+	run._update_spawning(2.0)
+	_expect(enemies.get_child_count() == 15, "late cadence spawns fifteen skeletons in the same time")
+	var safe_spawns := true
+	for child in enemies.get_children():
+		var enemy := child as SkeletonMinion
+		var health := enemy.get_node("HealthComponent") as HealthComponent
+		safe_spawns = safe_spawns and health.max_health == 20.0 and is_equal_approx(
+			enemy.global_position.distance_to(player.global_position), run.spawn_distance)
+	_expect(safe_spawns, "late skeletons retain their health and spawn at the original safe distance")
+	run._update_spawning(2.0)
+	_expect(enemies.get_child_count() == 18, "the configurable safety cap bounds the horde")
+	for index in range(4):
+		enemies.get_child(0).free()
+	run._update_spawning(0.01)
+	_expect(enemies.get_child_count() == 14, "the safety cap does not bank a burst of missed spawns")
+	run._update_spawning(0.13)
+	_expect(enemies.get_child_count() == 15, "spawning resumes at regular cadence after space opens")
+
+	run.survival_time = 59.99
+	var spawn_left := run._spawn_left
+	paused = true
+	run.set_physics_process(true)
+	await _settle_overlaps()
+	_expect(run.survival_time == 59.99 and run._spawn_left == spawn_left,
+		"pause freezes the stage clock and the spawn countdown")
+	paused = false
+	run.request_restart()
+	await _settle_overlaps()
+	var fresh_enemies := run.get_node("World/Enemies")
+	_expect(run.survival_time < 1.0 and fresh_enemies.get_child_count() == 0
+		and run._spawn_rate_at(run.survival_time) == 1.0,
+		"restart restores first-stage cadence and clears the horde")
 	return true
 
 
@@ -1207,11 +1264,12 @@ func _test_skill_progression() -> bool:
 	var orbit := player.get_node("OrbitingBlade") as SkillRuntime
 	var slash_definition := slash.definition
 	var orbit_definition := orbit.definition
-	_expect(is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 5), 14.0)
-		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.SIZE, 10), 1.5)
-		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 30), 0.6)
-		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 100), 175.0),
-		"Slash follows its milestones and holds its cap beyond level 30")
+	_expect(is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 1), 14.0)
+		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 3), 28.0)
+		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.SIZE, 10), 2.0)
+		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 30), 1.0 / 3.0)
+		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 100), 1400.0),
+		"Slash applies direct multipliers, interpolates between milestones, and holds its level-50 cap")
 	_expect(orbit_definition.stat_at_level(SkillDefinition.Stat.BLADE_COUNT, 4) == 1.0
 		and orbit_definition.stat_at_level(SkillDefinition.Stat.BLADE_COUNT, 5) == 2.0
 		and orbit_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 50) == 3.0
@@ -1230,12 +1288,39 @@ func _test_skill_progression() -> bool:
 	slash.level = 5
 	var wave := slash.activate(_fixture, player.global_position, Vector3.FORWARD) as SlashAttack
 	var base_wave := SLASH_SCENE.instantiate() as SlashAttack
-	_expect(wave != null and is_equal_approx(wave.damage, 14.0)
-		and is_equal_approx(wave.outer_radius, base_wave.outer_radius * 1.2)
-		and is_equal_approx(slash.attack_cooldown.wait_time, 1.2)
+	_expect(wave != null and is_equal_approx(wave.damage, 42.0)
+		and is_equal_approx(wave.outer_radius, base_wave.outer_radius * 1.5)
+		and is_equal_approx(slash.attack_cooldown.wait_time, (1.0 / 0.75) * 0.8)
 		and orbit.level == 0 and orbit.attack_cooldown.is_stopped(),
 		"Slash passes level stats to combat without changing the other runtime")
 	base_wave.free()
+	return true
+
+
+func _test_advanced_slash() -> bool:
+	var slash := SWORD_SCENE.instantiate() as SkillRuntime
+	_fixture.add_child(slash)
+	slash.level = 50
+	var center := _add_health(2000.0)
+	var left := _add_health(20.0)
+	var right := _add_health(20.0)
+	var behind := _add_health(20.0)
+	_add_hurtbox(center, Vector3(0, 0, 5.0), ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(left, Vector3(-2.0, 0, 5.0), ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(right, Vector3(2.0, 0, 5.0), ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(behind, Vector3(0, 0, -5.0), ENEMY_HURTBOX_LAYER)
+	var wave := slash.activate(_fixture, Vector3.ZERO, Vector3.BACK) as SlashAttack
+	_expect(wave != null and is_equal_approx(wave.outer_radius, 6.2)
+		and is_equal_approx(slash.attack_cooldown.wait_time, 0.2)
+		and slash.activate(_fixture, Vector3.ZERO, Vector3.BACK) == null,
+		"level-50 Slash uses the expanded arc and enforces its 0.2-second cooldown")
+	await _settle_overlaps()
+	_expect(center.current_health == 600.0 and left.is_dead() and right.is_dead()
+		and behind.current_health == 20.0,
+		"one level-50 Slash hits the forward horde for 1400 damage and leaves enemies behind untouched")
+	await create_timer(0.21).timeout
+	_expect(slash.activate(_fixture, Vector3.ZERO, Vector3.BACK) != null,
+		"level-50 Slash can activate again after its shorter cooldown")
 	return true
 
 
@@ -1309,13 +1394,13 @@ func _test_independent_skill_runtimes() -> bool:
 		and first.definition == second.definition and rules.power.maximum_level == 10,
 		"two skills share definitions while keeping separate acquired levels")
 	var first_wave := first.activate(_fixture, Vector3.ZERO, Vector3.BACK) as SlashAttack
-	_expect(first_wave != null and is_equal_approx(first_wave.damage, 10.5)
+	_expect(first_wave != null and is_equal_approx(first_wave.damage, 21.0)
 		and second.attack_cooldown.is_stopped(), "first skill does not start the second cooldown")
 	second.definition = first.definition.duplicate() as SkillDefinition
 	second.definition.damage = 8.0
 	second.definition.cooldown = 0.45
 	var second_wave := second.activate(_fixture, Vector3.ZERO, Vector3.RIGHT) as SlashAttack
-	_expect(second_wave != null and is_equal_approx(second_wave.damage, 8.0)
+	_expect(second_wave != null and is_equal_approx(second_wave.damage, 16.0)
 		and is_equal_approx(second.attack_cooldown.wait_time, 0.45)
 		and is_equal_approx(first.attack_cooldown.wait_time, 1.0 / 0.75),
 		"each skill can activate with its own damage and cooldown configuration")
@@ -1353,7 +1438,7 @@ func _test_resonant_slash() -> bool:
 		and is_equal_approx(mesh.size.x, slash.outer_radius * 2.0)
 		and is_equal_approx(slash.hit_height, 1.44 * 1.15),
 		"Expansion scales the attack dimensions and matching visual")
-	var wave_damage := 7.0 * 1.25 * 0.55
+	var wave_damage := 14.0 * 1.25 * 0.55
 	_expect(is_equal_approx(slash.damage, wave_damage), "Power and Echo set per-wave damage")
 	sword.queue_free()
 	for tick in range(5):

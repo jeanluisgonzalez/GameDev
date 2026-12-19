@@ -9,6 +9,12 @@ const SPAWN_DIRECTIONS := 16
 
 @export_range(0.1, 15.0, 0.1, "or_greater") var spawn_interval: float = 2.0
 @export_range(2.0, 16.0, 0.5) var spawn_distance: float = 8.0
+## Sorted (active seconds, spawn rate multiplier) pairs.
+@export var spawn_rate_stages := PackedVector2Array([
+	Vector2(0, 1), Vector2(60, 1.5), Vector2(120, 2), Vector2(180, 3),
+	Vector2(300, 5), Vector2(420, 8), Vector2(600, 12), Vector2(900, 15),
+])
+@export_range(1, 1000, 1, "or_greater") var active_enemy_limit: int = 150
 @export var level_curve: AetherLevelCurve
 @export_range(1, 3, 1) var equipped_skill_limit: int = 3
 
@@ -73,17 +79,13 @@ func _physics_process(delta: float) -> void:
 	for skill in _skills:
 		if skill.automatic and skill.level > 0:
 			skill.activate(_attacks, _player.global_position, Vector3.ZERO)
+	_update_spawning(delta)
 	survival_time += delta
 	_update_dash()
 	var elapsed := int(survival_time)
 	if elapsed != _last_second:
 		_last_second = elapsed
 		_time_label.text = "SURVIVED  %s" % _format_time(elapsed)
-
-	_spawn_left -= delta
-	if _spawn_left <= 0.0:
-		_spawn_left += spawn_interval
-		_spawn_enemy()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -116,7 +118,7 @@ func _start_run() -> void:
 	defeated = 0
 	progression = AetherProgression.new(level_curve)
 	progression.level_gained.connect(_on_level_gained)
-	_spawn_left = spawn_interval
+	_spawn_left = maxf(spawn_interval, 0.1)
 	_last_second = 0
 	_rng = RandomNumberGenerator.new()
 	_rng.randomize()
@@ -153,6 +155,27 @@ func _start_run() -> void:
 	_update_dash()
 	_restart_pending = false
 	_running = true
+
+
+func _spawn_rate_at(active_seconds: float) -> float:
+	for index in range(spawn_rate_stages.size() - 1, -1, -1):
+		var stage := spawn_rate_stages[index]
+		if active_seconds >= stage.x:
+			return maxf(stage.y, 0.0)
+	return 1.0
+
+
+func _update_spawning(delta: float) -> void:
+	# Count in base-rate seconds so crossing a stage preserves partial spawn progress.
+	_spawn_left -= delta * _spawn_rate_at(survival_time)
+	if _spawn_left > 0.0:
+		return
+	var interval := maxf(spawn_interval, 0.1)
+	var due := 1 + floori(-_spawn_left / interval)
+	_spawn_left += due * interval
+	var available := active_enemy_limit - _enemies.get_child_count()
+	for index in range(mini(due, available)):
+		_spawn_enemy()
 
 
 func _spawn_enemy() -> void:

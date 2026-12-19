@@ -11,7 +11,9 @@ const STAT_UNITS := ["", " s", "×", "", " s", " m", " rev/s", " s"]
 @export_range(0.01, 10.0, 0.01, "or_greater") var cooldown: float = 1.0 / 0.75
 @export var additional_stats: Array[Stat] = []
 @export_range(1, 100, 1, "or_greater") var maximum_level: int = 1
-## Sorted (level, target) pairs. Targets are relative to the first target and applied to the base stat.
+## When enabled, milestone targets are direct multipliers of the base stat.
+@export var milestones_are_multipliers: bool = false
+## Sorted (level, target) pairs. Absolute targets scale relative to the first target.
 @export var milestones: Dictionary[Stat, PackedVector2Array] = {}
 @export var minimum_stats: Dictionary[Stat, float] = {Stat.COOLDOWN: 0.01}
 @export var maximum_stats: Dictionary[Stat, float] = {}
@@ -32,8 +34,10 @@ func base_stat(stat: Stat) -> float:
 func stat_at_level(stat: Stat, level: int) -> float:
 	var value := base_stat(stat)
 	var points: PackedVector2Array = milestones.get(stat, PackedVector2Array())
-	if not points.is_empty() and not is_zero_approx(points[0].y):
-		value = (value / points[0].y) * _milestone_target(points, clampi(level, 1, maximum_level))
+	if not points.is_empty():
+		var reference := 1.0 if milestones_are_multipliers else points[0].y
+		if not is_zero_approx(reference):
+			value = (value / reference) * _milestone_target(points, clampi(level, 1, maximum_level))
 	value = clampf(value, minimum_stats.get(stat, -INF), maximum_stats.get(stat, INF))
 	return floorf(value + 0.00001) if stat == Stat.BLADE_COUNT else value
 
