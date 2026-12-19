@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://skills/skill_runtime.gd" id="1_runtime"]
+[ext_resource type="Script" path="res://skills/orbiting_blade/orbiting_blade_definition.gd" id="2_definition"]
+[ext_resource type="Script" path="res://skills/orbiting_blade/orbiting_blade_executor.gd" id="3_executor"]
+
+[sub_resource type="Resource" id="OrbitingBladeDefinition"]
+script = ExtResource("2_definition")
+
+[node name="OrbitingBlade" type="Node" node_paths=PackedStringArray("executor")]
+script = ExtResource("1_runtime")
+definition = SubResource("OrbitingBladeDefinition")
+executor = NodePath("Executor")
+requires_aim = false
+
+[node name="Executor" type="Node" parent="."]
+script = ExtResource("3_executor")
+
+[node name="AttackCooldown" type="Timer" parent="."]
+one_shot = true

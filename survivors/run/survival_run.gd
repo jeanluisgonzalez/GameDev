@@ -72,6 +72,7 @@ func _physics_process(delta: float) -> void:
 	if not _running:
 		return
 	_player.update_slash_hold(_attacks)
+	_player.orbiting_skill.activate(_attacks, _player.global_position, Vector3.ZERO)
 	survival_time += delta
 	_update_dash()
 	var elapsed := int(survival_time)

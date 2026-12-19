@@ -17,7 +17,7 @@ Scope follows the [game design](GAME_DESIGN.md). Follow the technical developmen
 
 ## Proposed sequence after WP-06
 
-1. **WP-07 · Orbiting Blade.** Use a second runtime and an automatic executor to validate coexistence with manual Slash. Expose damage, blade count, cooldown, duration, orbital radius, and rotation speed. Verify independent cooldowns, expiry, and restart cleanup.
+1. **WP-07 · Orbiting Blade (implemented, pending human playtest and integration).** Equip an automatic, weapon-independent skill alongside Slash. Verify standalone cooldown and duration, multi-blade spacing and repeat hits, continuous uptime, and pause, death, and restart behavior.
 2. **Skill acquisition and upgrades.** Reuse the Aether level-up queue for acquiring and upgrading individual skills. Validate a noticeable damage or mechanical improvement per choice, including Orbiting Blade uptime as progression allows.
 3. **Global Resonance drops.** Add rare collectible enemy drops and run-owned modifiers. Resolve each modifier for compatible skills at activation. Replace the prototype's per-skill Resonance rewards once pickup, compatibility, and restart behavior are verified. Use this system for MVP global passives.
 4. **Game feel and validation.** Playtest skill combinations, distinct builds, readability, and power growth. Keep difficulty independent of build strength and tune commercial balance after gameplay validation.

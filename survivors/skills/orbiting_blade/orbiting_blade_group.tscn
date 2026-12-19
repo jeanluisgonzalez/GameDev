@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://skills/orbiting_blade/orbiting_blade_group.gd" id="1_group"]
+
+[node name="OrbitingBlades" type="Node3D"]
+process_physics_priority = 1
+script = ExtResource("1_group")

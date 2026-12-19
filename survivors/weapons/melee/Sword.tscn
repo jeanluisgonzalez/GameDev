@@ -6,6 +6,7 @@
 
 [sub_resource type="Resource" id="SlashDefinition"]
 script = ExtResource("3_definition")
+additional_stats = Array[int]([2])
 
 [node name="Sword" type="Node" unique_id=2047701609 node_paths=PackedStringArray("executor")]
 script = ExtResource("2_runtime")

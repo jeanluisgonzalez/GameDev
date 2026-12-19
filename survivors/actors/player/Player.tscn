@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dobuokin7lmhd" path="res://actors/player/player.gd" id="1_dthho"]
 [ext_resource type="PackedScene" path="res://presentation/actors/adventurer_visual.tscn" id="2_visual"]
 [ext_resource type="PackedScene" uid="uid://5eub7y023lr7" path="res://weapons/melee/Sword.tscn" id="3_fd065"]
+[ext_resource type="PackedScene" path="res://skills/orbiting_blade/orbiting_blade_skill.tscn" id="7_orbit"]
 [ext_resource type="PackedScene" uid="uid://dbn1uj6re0chd" path="res://components/health/HealthComponent.tscn" id="5_c51xo"]
 [ext_resource type="PackedScene" uid="uid://tgtb7gxun01q" path="res://components/hurtbox/hurtbox_component.tscn" id="6_svriy"]
 
@@ -22,6 +23,8 @@ shape = SubResource("CapsuleShape3D_6dws0")
 [node name="Visuals" parent="." unique_id=1467138083 instance=ExtResource("2_visual")]
 
 [node name="Sword" parent="." unique_id=2047701609 instance=ExtResource("3_fd065")]
+
+[node name="OrbitingBlade" parent="." instance=ExtResource("7_orbit")]
 
 [node name="HealthComponent" parent="." unique_id=1437041606 instance=ExtResource("5_c51xo")]
 

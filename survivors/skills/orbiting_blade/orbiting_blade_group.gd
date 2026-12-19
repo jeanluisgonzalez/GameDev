@@ -1,0 +1,65 @@
+class_name OrbitingBladeGroup
+extends Node3D
+
+const BLADE := preload("res://skills/orbiting_blade/orbiting_blade.tscn")
+
+var player: Node3D
+var _blades: Array[HitboxComponent] = []
+var _hit_ready_at: Dictionary[int, float] = {}
+var _elapsed: float = 0.0
+var _remaining: float = 0.0
+var _angle: float = 0.0
+var _radius: float
+var _rotation_speed: float
+var _hit_interval: float
+var _damage: float
+
+
+func refresh(tuning: OrbitingBladeDefinition, damage: float) -> void:
+	_remaining = tuning.duration
+	_radius = tuning.orbital_radius
+	_rotation_speed = tuning.rotations_per_second * TAU
+	_hit_interval = tuning.hit_interval
+	_damage = damage
+	while _blades.size() > tuning.blade_count:
+		var blade := _blades.pop_back() as HitboxComponent
+		remove_child(blade)
+		blade.queue_free()
+	while _blades.size() < tuning.blade_count:
+		var blade := BLADE.instantiate() as HitboxComponent
+		_blades.append(blade)
+		add_child(blade)
+	_place_blades()
+
+
+func _physics_process(delta: float) -> void:
+	_remaining -= delta
+	if _remaining <= 0.0 or not is_instance_valid(player) or is_queued_for_deletion():
+		queue_free()
+		return
+
+	_elapsed += delta
+	for target_id in _hit_ready_at.keys():
+		if _hit_ready_at[target_id] <= _elapsed:
+			_hit_ready_at.erase(target_id)
+	for blade in _blades:
+		for area in blade.get_overlapping_areas():
+			var hurtbox := area as HurtboxComponent
+			if hurtbox == null:
+				continue
+			var target_id := hurtbox.get_instance_id()
+			if not _hit_ready_at.has(target_id):
+				_hit_ready_at[target_id] = _elapsed + _hit_interval
+				hurtbox.receive_damage(_damage)
+
+	_angle = fposmod(_angle + _rotation_speed * delta, TAU)
+	_place_blades()
+
+
+func _place_blades() -> void:
+	global_position = player.global_position
+	for index in range(_blades.size()):
+		var angle := _angle + TAU * index / _blades.size()
+		var blade := _blades[index]
+		blade.position = Vector3(sin(angle) * _radius, 0.85, cos(angle) * _radius)
+		blade.rotation.y = angle + PI * 0.5

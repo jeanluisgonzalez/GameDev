@@ -37,7 +37,7 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 
 - Character level-ups will offer skill acquisition and upgrades. Each skill has independent progression that increases its damage and can improve its specific mechanics.
 - Resonances will come from rare collectible enemy drops. They are global build modifiers that affect every compatible skill and take the place of a separate global passive system for the MVP.
-- Orbiting Blade is the next skill. It activates automatically and has configurable damage, blade count, cooldown, duration, orbital radius, and rotation speed. Skill progression may eventually sustain permanent uptime.
+- Orbiting Blade is temporarily equipped alongside Slash for prototype playtests. This weapon-independent skill activates automatically and follows the player, including during Dodge. The provisional defaults are one blade, 15 damage, 8 seconds of cooldown from activation, 3 seconds of duration, a 2-meter radius, one revolution per second, and 0.5 seconds between hits on the same target. Refreshing an active group can sustain permanent uptime when cooldown is shorter than duration. Skill progression remains a future work package.
 - Perceptible Power Growth governs both skill upgrades and global Resonances. The current Slash reward flow remains the playable baseline until its replacement is validated.
 
 ## Art direction

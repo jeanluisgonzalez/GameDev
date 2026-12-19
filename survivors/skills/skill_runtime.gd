@@ -3,6 +3,7 @@ extends Node
 
 @export var definition: SkillDefinition
 @export var executor: Node
+@export var requires_aim: bool = true
 
 var resonances: SkillResonances
 
@@ -19,7 +20,7 @@ func activate(attack_parent: Node3D, world_origin: Vector3, world_direction: Vec
 
 	var direction := world_direction
 	direction.y = 0.0
-	if direction.is_zero_approx():
+	if requires_aim and direction.is_zero_approx():
 		return null
 
 	var execute := Callable(executor, &"execute")

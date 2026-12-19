@@ -39,6 +39,8 @@ func _initialize() -> void:
 		_test_enemy_strike,
 		_test_enemy_strike_dodge,
 		_test_run_lifecycle,
+		_test_orbiting_blade,
+		_test_orbiting_blade_continuity,
 		_test_slash_hold_input,
 		_test_dash_movement,
 		_test_dash_collision_and_damage,
@@ -727,7 +729,7 @@ func _test_run_lifecycle() -> bool:
 	var camera := world.get_node("GameCamera") as Camera3D
 	var attack_event := _left_click(camera.unproject_position(player.global_position + Vector3.LEFT * 3.0))
 	run._unhandled_input(attack_event)
-	_expect(attacks.get_child_count() == 1 and attacks.get_child(0) is SlashAttack,
+	_expect(attacks.get_children().any(func(node: Node) -> bool: return node is SlashAttack),
 		"playable run routes the manual sword action to the run attack container")
 	health.take_damage(100.0)
 	var ended_at := run.survival_time
@@ -767,6 +769,101 @@ func _test_run_lifecycle() -> bool:
 	await _settle_overlaps()
 	_expect(not is_instance_valid(fresh) and not summary.visible and dash_label.text == "DODGE  READY",
 		"restarting a live run clears dash state and restores its HUD indicator")
+	return true
+
+
+func _test_orbiting_blade() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.spawn_interval = 30.0
+	_fixture.add_child(run)
+	var player := run.get_node("World/Player") as PlayerController
+	var attacks := run.get_node("World/Attacks") as Node3D
+	var skill := player.orbiting_skill
+	var tuning := skill.definition.duplicate() as OrbitingBladeDefinition
+	_expect(tuning.damage == 15.0 and tuning.cooldown == 8.0 and tuning.duration == 3.0
+		and tuning.blade_count == 1 and tuning.orbital_radius == 2.0
+		and tuning.rotations_per_second == 1.0, "Orbiting Blade uses the approved defaults")
+	_expect(tuning.supports_stat(SkillDefinition.Stat.DAMAGE)
+		and not tuning.supports_stat(SkillDefinition.Stat.SIZE), "Orbiting Blade declares compatible stats")
+	tuning.blade_count = 2
+	tuning.rotations_per_second = 0.1
+	tuning.hit_interval = 0.15
+	tuning.cooldown = 0.85
+	tuning.duration = 0.43
+	skill.definition = tuning
+	var health := _add_health(100.0)
+	_add_hurtbox(health, player.global_position + Vector3(0.0, 0.0, 2.0), ENEMY_HURTBOX_LAYER)
+	await create_timer(0.09).timeout
+	var group := attacks.get_child(0) as OrbitingBladeGroup if attacks.get_child_count() else null
+	_expect(group != null and not skill.attack_cooldown.is_stopped(), "Orbiting Blade automatically activates and starts its cooldown")
+	if group == null:
+		return true
+	_expect(group.get_child_count() == 2 and
+		(group.get_child(0).position + group.get_child(1).position).slide(Vector3.UP).is_zero_approx(),
+		"two blades are evenly spaced around the player")
+	_expect(health.current_health == 85.0, "orbital contact deals damage once before the hit interval elapses")
+	var slash := player.slash_skill.activate(attacks, player.global_position, Vector3.FORWARD)
+	_expect(slash != null and not player.slash_skill.attack_cooldown.is_stopped()
+		and skill.attack_cooldown.time_left < skill.attack_cooldown.wait_time,
+		"Slash activates independently while Orbiting Blade is active")
+	await create_timer(0.15).timeout
+	_expect(health.current_health <= 70.0, "orbital contact can repeat after the target interval")
+	await create_timer(0.27).timeout
+	_expect(not is_instance_valid(group) and not skill.attack_cooldown.is_stopped(),
+		"the blade group expires while its activation cooldown continues")
+	await create_timer(0.45).timeout
+	_expect(attacks.get_child_count() == 1 and attacks.get_child(0) is OrbitingBladeGroup,
+		"a fresh group activates when cooldown becomes ready")
+	return true
+
+
+func _test_orbiting_blade_continuity() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.spawn_interval = 30.0
+	_fixture.add_child(run)
+	var player := run.get_node("World/Player") as PlayerController
+	var attacks := run.get_node("World/Attacks") as Node3D
+	var tuning := player.orbiting_skill.definition.duplicate() as OrbitingBladeDefinition
+	tuning.cooldown = 0.10
+	tuning.duration = 0.25
+	player.orbiting_skill.definition = tuning
+	await _settle_overlaps()
+	var group := attacks.get_child(0) as OrbitingBladeGroup if attacks.get_child_count() else null
+	_expect(group != null, "uptime fixture starts an orbital group")
+	if group == null:
+		return true
+	var start := player.position
+	Input.action_press(&"move_right")
+	var dodged := player.try_dash(Vector2.ZERO)
+	await create_timer(0.34).timeout
+	Input.action_release(&"move_right")
+	_expect(dodged and start.distance_to(player.position) > 1.0 and is_instance_valid(group)
+		and group.global_position.is_equal_approx(player.global_position),
+		"the refreshed group follows movement and Dodge")
+	_expect(is_instance_valid(group) and attacks.get_child_count() == 1 and attacks.get_child(0) == group,
+		"short cooldown refreshes the same group beyond its original lifetime")
+	if not is_instance_valid(group):
+		return true
+	var blade := group.get_child(0) as Node3D
+	var pose := blade.position
+	var cooldown := player.orbiting_skill.attack_cooldown.time_left
+	paused = true
+	await create_timer(0.3).timeout
+	_expect(blade.position.is_equal_approx(pose)
+		and is_equal_approx(player.orbiting_skill.attack_cooldown.time_left, cooldown),
+		"pause freezes orbital motion and cooldown")
+	paused = false
+	var health := player.get_node("HealthComponent") as HealthComponent
+	health.take_damage(health.max_health)
+	await _settle_overlaps()
+	_expect(not is_instance_valid(group) and attacks.get_child_count() == 0,
+		"death despawns Orbiting Blade and prevents reactivation")
+	run.request_restart()
+	await _settle_overlaps()
+	var new_attacks := run.get_node("World/Attacks")
+	_expect(not is_instance_valid(attacks) and new_attacks.get_child_count() == 1
+		and new_attacks.get_child(0) is OrbitingBladeGroup,
+		"restart removes old attacks and enables a new Orbiting Blade")
 	return true
 
 
@@ -1039,7 +1136,8 @@ func _test_leveling_hud_and_reset() -> bool:
 		and first_choices[1] != first_choices[2], "reward options are distinct")
 	var attacks := run.get_node("World/Attacks")
 	run._unhandled_input(_left_click(Vector2(100, 100)))
-	_expect(attacks.get_child_count() == 0, "Slash input cannot fire while reward selection is open")
+	_expect(not attacks.get_children().any(func(node: Node) -> bool: return node is SlashAttack),
+		"Slash input cannot fire while reward selection is open")
 	run._reward_buttons[0].pressed.emit()
 	_expect(paused and run.progression.pending_rewards == 1, "one selection leaves the next reward paused")
 	run._reward_buttons[0].pressed.emit()
