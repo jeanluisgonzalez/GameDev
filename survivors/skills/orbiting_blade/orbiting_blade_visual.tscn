@@ -27,7 +27,7 @@ size = Vector3(0.065, 0.19, 0.055)
 
 [sub_resource type="PrismMesh" id="TrailMesh"]
 material = SubResource("Trail")
-size = Vector3(0.24, 0.8, 0.025)
+size = Vector3(0.74, 0.62, 0.025)
 
 [node name="OrbitingBladeVisual" type="Node3D"]
 
@@ -50,7 +50,7 @@ cast_shadow = 0
 mesh = SubResource("Grip")
 
 [node name="Trail" type="MeshInstance3D" parent="."]
-position = Vector3(-0.10, -0.035, -0.55)
-rotation = Vector3(1.5707963, 0.22, 0)
+position = Vector3(-0.38, -0.035, 0.12)
+rotation = Vector3(1.5707963, -1.5707963, 0)
 cast_shadow = 0
 mesh = SubResource("TrailMesh")

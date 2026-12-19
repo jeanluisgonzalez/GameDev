@@ -826,6 +826,7 @@ func _test_orbiting_blade_continuity() -> bool:
 	var tuning := player.orbiting_skill.definition.duplicate() as OrbitingBladeDefinition
 	tuning.cooldown = 0.10
 	tuning.duration = 0.25
+	tuning.blade_count = 2
 	player.orbiting_skill.definition = tuning
 	await _settle_overlaps()
 	var group := attacks.get_child(0) as OrbitingBladeGroup if attacks.get_child_count() else null
@@ -844,7 +845,27 @@ func _test_orbiting_blade_continuity() -> bool:
 		"short cooldown refreshes the same group beyond its original lifetime")
 	if not is_instance_valid(group):
 		return true
+	var radial_throughout := true
+	for sample in range(5):
+		for child in group.get_children():
+			var orbiting_blade := child as Node3D
+			var outward := (orbiting_blade.global_position - group.global_position).slide(Vector3.UP)
+			radial_throughout = radial_throughout and orbiting_blade.global_basis.z.is_equal_approx(
+				outward.normalized())
+		await create_timer(0.23).timeout
+	_expect(radial_throughout, "both blade tips point outward through a full orbit")
+
 	var blade := group.get_child(0) as Node3D
+	var collider := blade.get_node("CollisionShape3D") as CollisionShape3D
+	var box := collider.shape as BoxShape3D
+	var edge := blade.get_node("Visuals/Edge") as MeshInstance3D
+	var trail := blade.get_node("Visuals/Trail") as Node3D
+	_expect(collider.position.is_equal_approx(edge.position)
+		and is_equal_approx(box.size.x, edge.get_aabb().size.x)
+		and is_equal_approx(box.size.z, edge.get_aabb().size.y),
+		"damage footprint matches the cutting blade on the gameplay plane")
+	_expect(trail.position.x < 0.0 and trail.basis.y.is_equal_approx(Vector3.LEFT),
+		"trail tapers behind the tangential cutting motion")
 	var pose := blade.position
 	var cooldown := player.orbiting_skill.attack_cooldown.time_left
 	paused = true

@@ -62,4 +62,5 @@ func _place_blades() -> void:
 		var angle := _angle + TAU * index / _blades.size()
 		var blade := _blades[index]
 		blade.position = Vector3(sin(angle) * _radius, 0.85, cos(angle) * _radius)
-		blade.rotation.y = angle + PI * 0.5
+		# The functional blade's local +Z points toward the tip.
+		blade.rotation.y = angle
