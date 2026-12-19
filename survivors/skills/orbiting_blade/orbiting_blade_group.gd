@@ -15,17 +15,18 @@ var _hit_interval: float
 var _damage: float
 
 
-func refresh(tuning: OrbitingBladeDefinition, damage: float) -> void:
-	_remaining = tuning.duration
-	_radius = tuning.orbital_radius
-	_rotation_speed = tuning.rotations_per_second * TAU
-	_hit_interval = tuning.hit_interval
-	_damage = damage
-	while _blades.size() > tuning.blade_count:
+func refresh(stats: Dictionary[SkillDefinition.Stat, float]) -> void:
+	_remaining = stats[SkillDefinition.Stat.DURATION]
+	_radius = stats[SkillDefinition.Stat.ORBIT_RADIUS]
+	_rotation_speed = stats[SkillDefinition.Stat.ROTATION_SPEED] * TAU
+	_hit_interval = stats[SkillDefinition.Stat.HIT_INTERVAL]
+	_damage = stats[SkillDefinition.Stat.DAMAGE]
+	var blade_count := int(stats[SkillDefinition.Stat.BLADE_COUNT])
+	while _blades.size() > blade_count:
 		var blade := _blades.pop_back() as HitboxComponent
 		remove_child(blade)
 		blade.queue_free()
-	while _blades.size() < tuning.blade_count:
+	while _blades.size() < blade_count:
 		var blade := BLADE.instantiate() as HitboxComponent
 		_blades.append(blade)
 		add_child(blade)

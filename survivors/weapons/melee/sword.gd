@@ -6,14 +6,14 @@ const SLASH_ATTACK := preload("res://attacks/melee/slash/slash_attack.tscn")
 
 func execute(
 		attack_parent: Node3D, world_origin: Vector3, attack_direction: Vector3,
-		base_damage: float, skill_resonances: SkillResonances
+		stats: Dictionary[SkillDefinition.Stat, float], skill_resonances: SkillResonances
 ) -> SlashAttack:
-	var wave_damage := base_damage
-	var wave_size := 1.0
+	var wave_damage := stats[SkillDefinition.Stat.DAMAGE]
+	var wave_size := stats[SkillDefinition.Stat.SIZE]
 	var build := skill_resonances as SlashResonances
 	if build != null:
 		wave_damage *= build.damage_factor()
-		wave_size = build.size_factor()
+		wave_size *= build.size_factor()
 		for index in range(1, build.wave_count()):
 			var timer := Timer.new()
 			timer.one_shot = true

@@ -14,3 +14,13 @@ func _init() -> void:
 	additional_stats.assign([
 		Stat.BLADE_COUNT, Stat.DURATION, Stat.ORBIT_RADIUS, Stat.ROTATION_SPEED, Stat.HIT_INTERVAL,
 	])
+
+
+func base_stat(stat: Stat) -> float:
+	match stat:
+		Stat.BLADE_COUNT: return blade_count
+		Stat.DURATION: return duration
+		Stat.ORBIT_RADIUS: return orbital_radius
+		Stat.ROTATION_SPEED: return rotations_per_second
+		Stat.HIT_INTERVAL: return hit_interval
+	return super.base_stat(stat)

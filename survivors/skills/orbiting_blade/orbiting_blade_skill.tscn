@@ -6,12 +6,24 @@
 
 [sub_resource type="Resource" id="OrbitingBladeDefinition"]
 script = ExtResource("2_definition")
+title = "Orbiting Blade"
+maximum_level = 50
+milestones = Dictionary[int, PackedVector2Array]({
+0: PackedVector2Array(1, 15, 5, 30, 10, 60, 20, 150, 30, 375, 50, 1000),
+1: PackedVector2Array(1, 8, 5, 7, 10, 6, 20, 5, 30, 4, 50, 3),
+3: PackedVector2Array(1, 1, 5, 2, 10, 3, 20, 4, 30, 6, 50, 10),
+4: PackedVector2Array(1, 3, 5, 4, 10, 5, 20, 6, 30, 7, 50, 9),
+6: PackedVector2Array(1, 1, 5, 1.2, 10, 1.5, 20, 2, 30, 2.5, 50, 4)
+})
+maximum_stats = Dictionary[int, float]({3: 12.0, 6: 5.0})
 
 [node name="OrbitingBlade" type="Node" node_paths=PackedStringArray("executor")]
 script = ExtResource("1_runtime")
 definition = SubResource("OrbitingBladeDefinition")
 executor = NodePath("Executor")
 requires_aim = false
+automatic = true
+starting_level = 0
 
 [node name="Executor" type="Node" parent="."]
 script = ExtResource("3_executor")

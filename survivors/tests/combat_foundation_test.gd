@@ -47,11 +47,13 @@ func _initialize() -> void:
 		_test_aether_collection,
 		_test_aether_leveling,
 		_test_leveling_hud_and_reset,
+		_test_skill_progression,
+		_test_advanced_orbiting_blade,
 		_test_resonance_limits,
 		_test_independent_skill_runtimes,
 		_test_resonant_slash,
 		_test_echo_fast_attacks,
-		_test_exhausted_resonance_rewards,
+		_test_exhausted_skill_rewards,
 	]
 	for test_case in cases:
 		_fixture = Node3D.new()
@@ -778,7 +780,8 @@ func _test_orbiting_blade() -> bool:
 	_fixture.add_child(run)
 	var player := run.get_node("World/Player") as PlayerController
 	var attacks := run.get_node("World/Attacks") as Node3D
-	var skill := player.orbiting_skill
+	var skill := player.get_node("OrbitingBlade") as SkillRuntime
+	skill.level = 1
 	var tuning := skill.definition.duplicate() as OrbitingBladeDefinition
 	_expect(tuning.damage == 15.0 and tuning.cooldown == 8.0 and tuning.duration == 3.0
 		and tuning.blade_count == 1 and tuning.orbital_radius == 2.0
@@ -823,11 +826,13 @@ func _test_orbiting_blade_continuity() -> bool:
 	_fixture.add_child(run)
 	var player := run.get_node("World/Player") as PlayerController
 	var attacks := run.get_node("World/Attacks") as Node3D
-	var tuning := player.orbiting_skill.definition.duplicate() as OrbitingBladeDefinition
+	var skill := player.get_node("OrbitingBlade") as SkillRuntime
+	skill.level = 1
+	var tuning := skill.definition.duplicate() as OrbitingBladeDefinition
 	tuning.cooldown = 0.10
 	tuning.duration = 0.25
 	tuning.blade_count = 2
-	player.orbiting_skill.definition = tuning
+	skill.definition = tuning
 	await _settle_overlaps()
 	var group := attacks.get_child(0) as OrbitingBladeGroup if attacks.get_child_count() else null
 	_expect(group != null, "uptime fixture starts an orbital group")
@@ -867,11 +872,11 @@ func _test_orbiting_blade_continuity() -> bool:
 	_expect(trail.position.x < 0.0 and trail.basis.y.is_equal_approx(Vector3.LEFT),
 		"trail tapers behind the tangential cutting motion")
 	var pose := blade.position
-	var cooldown := player.orbiting_skill.attack_cooldown.time_left
+	var cooldown := skill.attack_cooldown.time_left
 	paused = true
 	await create_timer(0.3).timeout
 	_expect(blade.position.is_equal_approx(pose)
-		and is_equal_approx(player.orbiting_skill.attack_cooldown.time_left, cooldown),
+		and is_equal_approx(skill.attack_cooldown.time_left, cooldown),
 		"pause freezes orbital motion and cooldown")
 	paused = false
 	var health := player.get_node("HealthComponent") as HealthComponent
@@ -882,9 +887,8 @@ func _test_orbiting_blade_continuity() -> bool:
 	run.request_restart()
 	await _settle_overlaps()
 	var new_attacks := run.get_node("World/Attacks")
-	_expect(not is_instance_valid(attacks) and new_attacks.get_child_count() == 1
-		and new_attacks.get_child(0) is OrbitingBladeGroup,
-		"restart removes old attacks and enables a new Orbiting Blade")
+	_expect(not is_instance_valid(attacks) and new_attacks.get_child_count() == 0,
+		"restart removes old attacks and leaves Orbiting Blade unacquired")
 	return true
 
 
@@ -928,7 +932,7 @@ func _test_slash_hold_input() -> bool:
 	_expect(not paused and launches.size() == paused_count, "holding across the reward modal requires a fresh click")
 	Input.action_release(&"sword_attack")
 
-	var echo := SlashResonances.new(run.slash_rules)
+	var echo := SlashResonances.new(SlashResonanceRules.new())
 	echo.select(SlashResonanceRules.Kind.ECHO)
 	player.slash_skill.resonances = echo
 	Input.action_press(&"sword_attack")
@@ -1141,6 +1145,12 @@ func _test_leveling_hud_and_reset() -> bool:
 	var aether := run.get_node("HUD/Leveling/Readout/Aether") as Label
 	var bar := run.get_node("HUD/Leveling/Progress") as ProgressBar
 	var notice := run.get_node("HUD/Leveling/Notice") as Label
+	var player := run.get_node("World/Player") as PlayerController
+	var orbit := player.get_node("OrbitingBlade") as SkillRuntime
+	var build := run.get_node("HUD/Stats/Readout/Skills") as Label
+	await _settle_overlaps()
+	_expect(build.text == "Slash Lv 1" and orbit.level == 0 and orbit.attack_cooldown.is_stopped(),
+		"only Slash starts equipped and the locked Orbiting Blade stays inactive")
 	run._on_aether_absorbed(1)
 	_expect(level.text == "LEVEL 1" and aether.text == "1 / 2 AETHER" and bar.ratio == 0.5,
 		"leveling HUD shows current-level progress")
@@ -1150,29 +1160,105 @@ func _test_leveling_hud_and_reset() -> bool:
 		"max-level HUD and level-up feedback work while rewards remain pending")
 	var time := run.survival_time
 	await _settle_overlaps()
-	_expect(paused and run.survival_time == time and run._reward_choices.size() == 3,
-		"pending rewards pause the run and show three choices")
+	_expect(paused and run.survival_time == time and run._reward_choices.size() == 2,
+		"pending rewards pause the run and show the two eligible skills")
 	var first_choices := run._reward_choices
-	_expect(first_choices[0] != first_choices[1] and first_choices[0] != first_choices[2]
-		and first_choices[1] != first_choices[2], "reward options are distinct")
+	var acquire_index := first_choices.find(orbit)
+	_expect(first_choices.count(orbit) == 1 and first_choices.count(player.slash_skill) == 1,
+		"each skill is offered once")
+	if acquire_index < 0 or first_choices.size() != 2:
+		return false
+	_expect(run._reward_buttons[acquire_index].text.contains("Acquire Orbiting Blade")
+		and run._reward_buttons[acquire_index].text.contains("Rotation"),
+		"acquisition previews mechanical stats")
 	var attacks := run.get_node("World/Attacks")
 	run._unhandled_input(_left_click(Vector2(100, 100)))
 	_expect(not attacks.get_children().any(func(node: Node) -> bool: return node is SlashAttack),
 		"Slash input cannot fire while reward selection is open")
-	run._reward_buttons[0].pressed.emit()
-	_expect(paused and run.progression.pending_rewards == 1, "one selection leaves the next reward paused")
-	run._reward_buttons[0].pressed.emit()
+	run._reward_buttons[acquire_index].pressed.emit()
+	_expect(paused and run.progression.pending_rewards == 1 and orbit.level == 1
+		and player.slash_skill.level == 1 and orbit.attack_cooldown.is_stopped(),
+		"one acquisition leaves Slash unchanged and the next reward paused")
+	var upgrade_index := run._reward_choices.find(orbit)
+	_expect(upgrade_index >= 0 and run._reward_choices.count(orbit) == 1
+		and run._reward_buttons[upgrade_index].text.contains("Lv 1 → 2"),
+		"an acquired skill is offered as an upgrade instead of another acquisition")
+	if upgrade_index < 0:
+		return false
+	run._reward_buttons[upgrade_index].pressed.emit()
 	await _settle_overlaps()
 	_expect(not paused and run.survival_time > time and run.progression.pending_rewards == 0,
 		"completing the last selection resumes play")
-	var build := run.get_node("HUD/Stats/Readout/Resonances") as Label
-	_expect(build.text.contains("Lv "), "acquired Resonances and levels appear in the HUD")
+	_expect(build.text == "Slash Lv 1\nOrbiting Blade Lv 2" and not orbit.attack_cooldown.is_stopped(),
+		"HUD shows the independent levels and the acquired skill auto-activates after resume")
 	run.request_restart()
 	await _settle_overlaps()
 	_expect(level.text == "LEVEL 1" and aether.text == "0 / 2 AETHER" and bar.ratio == 0.0
 		and notice.modulate.a == 0.0 and run.progression.pending_rewards == 0
-		and run.progression.total_aether == 0 and build.text.begins_with("SLASH  0 / 3"),
-		"restart resets leveling, pending rewards, and the Slash build")
+		and run.progression.total_aether == 0 and build.text == "Slash Lv 1",
+		"restart resets character progression and the skill loadout")
+	return true
+
+
+func _test_skill_progression() -> bool:
+	var player := PLAYER_SCENE.instantiate() as PlayerController
+	_fixture.add_child(player)
+	var slash := player.slash_skill
+	var orbit := player.get_node("OrbitingBlade") as SkillRuntime
+	var slash_definition := slash.definition
+	var orbit_definition := orbit.definition
+	_expect(is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 5), 14.0)
+		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.SIZE, 10), 1.5)
+		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 30), 0.6)
+		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 100), 175.0),
+		"Slash follows its milestones and holds its cap beyond level 30")
+	_expect(orbit_definition.stat_at_level(SkillDefinition.Stat.BLADE_COUNT, 4) == 1.0
+		and orbit_definition.stat_at_level(SkillDefinition.Stat.BLADE_COUNT, 5) == 2.0
+		and orbit_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 50) == 3.0
+		and orbit_definition.stat_at_level(SkillDefinition.Stat.DURATION, 50) == 9.0
+		and orbit_definition.stat_at_level(SkillDefinition.Stat.ROTATION_SPEED, 50) == 4.0
+		and orbit_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 50) == 1000.0,
+		"Orbiting Blade resolves integer blades and matches the advanced milestones")
+	var damage_grows := true
+	for definition in [slash_definition, orbit_definition]:
+		for next_level in range(2, definition.maximum_level + 1):
+			damage_grows = damage_grows and definition.stat_at_level(SkillDefinition.Stat.DAMAGE, next_level) > (
+				definition.stat_at_level(SkillDefinition.Stat.DAMAGE, next_level - 1))
+	_expect(damage_grows, "both skills gain damage at every available level")
+	_expect(orbit.activate(_fixture, player.global_position, Vector3.ZERO) == null,
+		"an unacquired runtime refuses even an explicit activation")
+	slash.level = 5
+	var wave := slash.activate(_fixture, player.global_position, Vector3.FORWARD) as SlashAttack
+	var base_wave := SLASH_SCENE.instantiate() as SlashAttack
+	_expect(wave != null and is_equal_approx(wave.damage, 14.0)
+		and is_equal_approx(wave.outer_radius, base_wave.outer_radius * 1.2)
+		and is_equal_approx(slash.attack_cooldown.wait_time, 1.2)
+		and orbit.level == 0 and orbit.attack_cooldown.is_stopped(),
+		"Slash passes level stats to combat without changing the other runtime")
+	base_wave.free()
+	return true
+
+
+func _test_advanced_orbiting_blade() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.spawn_interval = 30.0
+	_fixture.add_child(run)
+	var player := run.get_node("World/Player") as PlayerController
+	var orbit := player.get_node("OrbitingBlade") as SkillRuntime
+	var attacks := run.get_node("World/Attacks") as Node3D
+	var target := _add_health(500.0)
+	_add_hurtbox(target, player.global_position + Vector3(0, 0, 2.0), ENEMY_HURTBOX_LAYER)
+	orbit.level = 20
+	await create_timer(0.14).timeout
+	var group := attacks.get_child(0) as OrbitingBladeGroup if attacks.get_child_count() else null
+	_expect(group != null and group.get_child_count() == 4 and target.current_health == 350.0
+		and is_equal_approx(orbit.attack_cooldown.wait_time, 5.0),
+		"level 20 applies four blades, damage and cooldown to actual combat")
+	if group == null:
+		return true
+	await create_timer(6.05).timeout
+	_expect(is_instance_valid(group) and attacks.get_child_count() == 1 and attacks.get_child(0) == group,
+		"level 20 uptime persists beyond the initial six seconds with only one group")
 	return true
 
 
@@ -1318,16 +1404,16 @@ func _test_echo_fast_attacks() -> bool:
 	return true
 
 
-func _test_exhausted_resonance_rewards() -> bool:
+func _test_exhausted_skill_rewards() -> bool:
 	var run := RUN_SCENE.instantiate() as SurvivalRun
-	run.slash_rules = SlashResonanceRules.new()
-	run.slash_rules.slot_count = 1
-	run.slash_rules.power.maximum_level = 1
+	run.equipped_skill_limit = 1
 	_fixture.add_child(run)
-	run.slash_resonances.select(SlashResonanceRules.Kind.POWER)
+	var player := run.get_node("World/Player") as PlayerController
+	_expect(run._eligible_skills() == [player.slash_skill], "a full loadout still permits upgrades")
+	player.slash_skill.level = player.slash_skill.definition.maximum_level
 	run._on_aether_absorbed(35)
 	await _settle_overlaps()
 	_expect(not paused and not run._reward_menu.visible and run.progression.level == 4
 		and run.progression.pending_rewards == 0,
-		"exhausted Resonances still allow character levels without an empty modal")
+		"full loadout and capped skills allow character levels without an empty modal")
 	return true

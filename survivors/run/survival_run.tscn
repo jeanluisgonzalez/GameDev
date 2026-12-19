@@ -2,13 +2,9 @@
 
 [ext_resource type="Script" path="res://run/survival_run.gd" id="1_run"]
 [ext_resource type="Script" path="res://run/aether/aether_level_curve.gd" id="2_curve"]
-[ext_resource type="Script" path="res://run/aether/slash_resonance_rules.gd" id="3_rules"]
 
 [sub_resource type="Resource" id="LevelCurve"]
 script = ExtResource("2_curve")
-
-[sub_resource type="Resource" id="SlashRules"]
-script = ExtResource("3_rules")
 
 [sub_resource type="StyleBoxFlat" id="AetherTrack"]
 bg_color = Color(0.03, 0.075, 0.105, 0.96)
@@ -41,7 +37,6 @@ border_color = Color(0.82, 0.50, 0.25, 1)
 [node name="SurvivalRun" type="Node3D"]
 script = ExtResource("1_run")
 level_curve = SubResource("LevelCurve")
-slash_rules = SubResource("SlashRules")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 
@@ -75,10 +70,10 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.61, 0.92, 0.85, 1)
 text = "DODGE  READY"
 
-[node name="Resonances" type="Label" parent="HUD/Stats/Readout"]
+[node name="Skills" type="Label" parent="HUD/Stats/Readout"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.88, 1, 1)
-text = "SLASH  0 / 3"
+text = "Slash Lv 1"
 
 [node name="Leveling" type="VBoxContainer" parent="HUD"]
 anchor_left = 0.20
@@ -206,7 +201,7 @@ theme_override_constants/separation = 10
 layout_mode = 2
 theme_override_colors/font_color = Color(0.58, 0.96, 1, 1)
 theme_override_font_sizes/font_size = 24
-text = "Choose a Slash Resonance"
+text = "Choose a skill reward"
 horizontal_alignment = 1
 
 [node name="Remaining" type="Label" parent="HUD/Rewards/Center/Card/Content"]

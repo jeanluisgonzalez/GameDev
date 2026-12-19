@@ -6,7 +6,14 @@
 
 [sub_resource type="Resource" id="SlashDefinition"]
 script = ExtResource("3_definition")
+title = "Slash"
 additional_stats = Array[int]([2])
+maximum_level = 30
+milestones = Dictionary[int, PackedVector2Array]({
+0: PackedVector2Array(1, 1, 5, 2, 10, 4, 20, 10, 30, 25),
+1: PackedVector2Array(1, 1, 5, 0.9, 10, 0.75, 20, 0.6, 30, 0.45),
+2: PackedVector2Array(1, 1, 5, 1.2, 10, 1.5, 20, 2, 30, 2.5)
+})
 
 [node name="Sword" type="Node" unique_id=2047701609 node_paths=PackedStringArray("executor")]
 script = ExtResource("2_runtime")

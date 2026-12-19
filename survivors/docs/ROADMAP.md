@@ -15,12 +15,12 @@ Scope follows the [game design](GAME_DESIGN.md). Follow the technical developmen
 | WP-05.4 · Resonance Selection | Paused rewards for Power, Expansion, Haste, and Echo across three configurable Slash slots. The combat baseline includes translucent wind visuals, sequential Echo, and Hold-to-Attack. Dodge remains independent. | Complete. All 185 regression assertions and four smoke runs passed. The project owner approved integration. Combat tuning remains provisional under the Perceptible Power Growth principle. |
 | WP-06 · Skill Runtime Foundation | Separate activation, cooldown, per-skill Resonances, and attack execution using the existing Slash. | Complete. The project owner approved integration. All 189 regression assertions and four smoke runs passed, including independent cooldown and acquired-level checks for two runtimes. |
 | WP-07 · Orbiting Blade | Equip an automatic, weapon-independent skill alongside Slash. Support independent cooldown, repeat hits, multiple blades, and continuous uptime. | Complete. All 207 combat assertions and both integration smoke checks passed. The project owner approved the radial blade orientation and hitbox after playtesting. |
+| WP-08 · Skill Acquisition & Progression | Use Aether level-up rewards to acquire and upgrade independently leveled skills. Preserve Dodge, combat lifecycles, and future Resonance migration. | Implemented, pending human playtest and integration. |
 
-## Proposed sequence after WP-07
+## Proposed sequence after WP-08
 
-1. **Skill acquisition and upgrades.** Reuse the Aether level-up queue for acquiring and upgrading individual skills. Validate a noticeable damage or mechanical improvement per choice, including Orbiting Blade uptime as progression allows.
-2. **Global Resonance drops.** Add rare collectible enemy drops and run-owned modifiers. Resolve each modifier for compatible skills at activation. Replace the prototype's per-skill Resonance rewards once pickup, compatibility, and restart behavior are verified. Use this system for MVP global passives.
-3. **Game feel and validation.** Playtest skill combinations, distinct builds, readability, and power growth. Keep difficulty independent of build strength and tune commercial balance after gameplay validation.
+1. **Global Resonance drops.** Add rare collectible enemy drops and run-owned modifiers. Resolve each modifier for compatible skills at activation. Reuse the retained effect definitions where they fit the new ownership model. Use this system for MVP global passives.
+2. **Game feel and validation.** Playtest skill combinations, distinct builds, readability, and power growth. Keep difficulty independent of build strength and tune commercial balance after gameplay validation.
 
 ## Technical debt
 

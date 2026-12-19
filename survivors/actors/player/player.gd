@@ -21,7 +21,6 @@ var _dash_time_left: float = 0.0
 var _dash_cooldown_left: float = 0.0
 
 @onready var slash_skill: SkillRuntime = $Sword
-@onready var orbiting_skill: SkillRuntime = $OrbitingBlade
 
 
 func _notification(what: int) -> void:

@@ -10,14 +10,11 @@ const SPAWN_DIRECTIONS := 16
 @export_range(0.1, 15.0, 0.1, "or_greater") var spawn_interval: float = 2.0
 @export_range(2.0, 16.0, 0.5) var spawn_distance: float = 8.0
 @export var level_curve: AetherLevelCurve
-@export var slash_rules: SlashResonanceRules
+@export_range(1, 3, 1) var equipped_skill_limit: int = 3
 
 var survival_time: float = 0.0
 var defeated: int = 0
 var progression: AetherProgression
-var slash_resonances: SlashResonances:
-	get:
-		return _player.slash_skill.resonances as SlashResonances
 var _spawn_left: float
 var _last_second: int = -1
 var _running: bool = false
@@ -32,7 +29,8 @@ var _attacks: Node3D
 var _orbs: Node3D
 var _level_pulse: Tween
 var _pickup_pulse: Tween
-var _reward_choices: Array[int] = []
+var _skills: Array[SkillRuntime] = []
+var _reward_choices: Array[SkillRuntime] = []
 var _reward_buttons: Array[Button] = []
 
 @onready var _health_label: Label = $HUD/Stats/Readout/Health
@@ -46,7 +44,7 @@ var _reward_buttons: Array[Button] = []
 @onready var _summary: ColorRect = $HUD/Summary
 @onready var _summary_result: Label = $HUD/Summary/Center/Card/Content/Result
 @onready var _restart_button: Button = $HUD/Summary/Center/Card/Content/Restart
-@onready var _build_text: Label = $HUD/Stats/Readout/Resonances
+@onready var _build_text: Label = $HUD/Stats/Readout/Skills
 @onready var _reward_menu: ColorRect = $HUD/Rewards
 @onready var _reward_content: VBoxContainer = $HUD/Rewards/Center/Card/Content
 @onready var _reward_remaining: Label = $HUD/Rewards/Center/Card/Content/Remaining
@@ -56,7 +54,7 @@ func _ready() -> void:
 	_restart_button.pressed.connect(request_restart)
 	for index in range(3):
 		var button := Button.new()
-		button.custom_minimum_size.y = 58.0
+		button.custom_minimum_size = Vector2(320.0, 58.0)
 		_reward_content.add_child(button)
 		button.pressed.connect(_choose_reward.bind(index))
 		_reward_buttons.append(button)
@@ -72,7 +70,9 @@ func _physics_process(delta: float) -> void:
 	if not _running:
 		return
 	_player.update_slash_hold(_attacks)
-	_player.orbiting_skill.activate(_attacks, _player.global_position, Vector3.ZERO)
+	for skill in _skills:
+		if skill.automatic and skill.level > 0:
+			skill.activate(_attacks, _player.global_position, Vector3.ZERO)
 	survival_time += delta
 	_update_dash()
 	var elapsed := int(survival_time)
@@ -124,7 +124,11 @@ func _start_run() -> void:
 	_world = WORLD.instantiate() as Node3D
 	add_child(_world)
 	_player = _world.get_node("Player") as PlayerController
-	_player.slash_skill.resonances = SlashResonances.new(slash_rules)
+	_skills.clear()
+	for child in _player.get_children():
+		var skill := child as SkillRuntime
+		if skill != null:
+			_skills.append(skill)
 	_health = _player.get_node("HealthComponent") as HealthComponent
 	_enemies = _world.get_node("Enemies") as Node3D
 	_attacks = _world.get_node("Attacks") as Node3D
@@ -211,7 +215,7 @@ func _update_leveling() -> void:
 func _present_rewards() -> void:
 	if not _running or progression.pending_rewards == 0:
 		return
-	_reward_choices = slash_resonances.valid_choices()
+	_reward_choices = _eligible_skills()
 	if _reward_choices.is_empty():
 		progression.pending_rewards = 0
 		_close_rewards()
@@ -219,15 +223,16 @@ func _present_rewards() -> void:
 	_reward_choices.shuffle()
 	_reward_choices.resize(mini(_reward_choices.size(), _reward_buttons.size()))
 	_reward_remaining.text = "%d pending" % progression.pending_rewards
-	var catalog := slash_rules.catalog()
 	for index in range(_reward_buttons.size()):
 		var button := _reward_buttons[index]
 		button.visible = index < _reward_choices.size()
 		if button.visible:
-			var kind := _reward_choices[index]
-			var level := slash_resonances.level_of(kind) + 1
-			button.text = "%s  ·  Lv %d\n%s" % [
-				catalog[kind].title, level, slash_rules.describe(kind, level),
+			var skill := _reward_choices[index]
+			var next := skill.level + 1
+			var change := "Acquire %s · Lv 1" % skill.definition.title if skill.level == 0 else (
+				"%s · Lv %d → %d" % [skill.definition.title, skill.level, next])
+			button.text = "%s\n%s" % [
+				change, skill.definition.describe_transition(skill.level, next),
 			]
 	_reward_menu.show()
 	get_tree().paused = true
@@ -235,12 +240,13 @@ func _present_rewards() -> void:
 
 
 func _choose_reward(index: int) -> void:
-	if not _reward_menu.visible or index >= _reward_choices.size():
+	if not _running or not _reward_menu.visible or index < 0 or index >= _reward_choices.size():
 		return
 	get_viewport().set_input_as_handled()
-	if not slash_resonances.select(_reward_choices[index]):
+	var skill := _reward_choices[index]
+	if not _eligible_skills().has(skill) or not progression.consume_pending_reward():
 		return
-	progression.consume_pending_reward()
+	skill.level += 1
 	_update_build()
 	if progression.pending_rewards > 0:
 		_present_rewards()
@@ -257,12 +263,22 @@ func _close_rewards() -> void:
 
 func _update_build() -> void:
 	var entries := PackedStringArray()
-	var catalog := slash_rules.catalog()
-	for kind in range(catalog.size()):
-		var level := slash_resonances.level_of(kind)
-		if level > 0:
-			entries.append("%s Lv %d" % [catalog[kind].title, level])
-	_build_text.text = "SLASH  %d / %d\n%s" % [entries.size(), slash_rules.slot_count, "\n".join(entries)]
+	for skill in _skills:
+		if skill.level > 0:
+			entries.append("%s Lv %d" % [skill.definition.title, skill.level])
+	_build_text.text = "\n".join(entries)
+
+
+func _eligible_skills() -> Array[SkillRuntime]:
+	var equipped := 0
+	for skill in _skills:
+		if skill.level > 0:
+			equipped += 1
+	var eligible: Array[SkillRuntime] = []
+	for skill in _skills:
+		if skill.level < skill.definition.maximum_level and (skill.level > 0 or equipped < equipped_skill_limit):
+			eligible.append(skill)
+	return eligible
 
 
 func _on_level_gained(_level: int) -> void:
