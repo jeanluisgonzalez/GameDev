@@ -13,8 +13,14 @@ Scope follows the [game design](GAME_DESIGN.md). Follow the technical developmen
 | WP-05.2 · Aether Collection | Enemies release Aether orbs that the player attracts and absorbs. Show accumulated Aether in the HUD. | Complete. All 139 regression assertions, four smoke runs, and seven human playtest checks passed. The project owner approved attraction, absorption, orb presentation, and HUD feedback. |
 | WP-05.3 · Aether Leveling | Add an Inspector-editable character level curve, progress HUD, and one pending reward per gained level. | Complete. All 152 regression assertions and four smoke runs passed. The project owner approved leveling, the progress bar, and level-up behavior after playtesting. |
 | WP-05.4 · Resonance Selection | Paused rewards for Power, Expansion, Haste, and Echo across three configurable Slash slots. The combat baseline includes translucent wind visuals, sequential Echo, and Hold-to-Attack. Dodge remains independent. | Complete. All 185 regression assertions and four smoke runs passed. The project owner approved integration. Combat tuning remains provisional under the Perceptible Power Growth principle. |
-| WP-06 · Skill Runtime Foundation | Separate activation, cooldown, per-skill Resonances, and attack execution using the existing Slash. | Verify that two runtime instances keep separate cooldowns and acquired levels while sharing definitions. Validate the existing gameplay before integration. |
-| WP-07 · Game Feel and Playtesting | Readability, combat feedback, animation polish, temporary audio, balancing, and replayability checks. | Improve incrementally during earlier packages. Use repeated playable runs to assess the design validation criteria. |
+| WP-06 · Skill Runtime Foundation | Separate activation, cooldown, per-skill Resonances, and attack execution using the existing Slash. | Complete. The project owner approved integration. All 189 regression assertions and four smoke runs passed, including independent cooldown and acquired-level checks for two runtimes. |
+
+## Proposed sequence after WP-06
+
+1. **WP-07 · Orbiting Blade.** Use a second runtime and an automatic executor to validate coexistence with manual Slash. Expose damage, blade count, cooldown, duration, orbital radius, and rotation speed. Verify independent cooldowns, expiry, and restart cleanup.
+2. **Skill acquisition and upgrades.** Reuse the Aether level-up queue for acquiring and upgrading individual skills. Validate a noticeable damage or mechanical improvement per choice, including Orbiting Blade uptime as progression allows.
+3. **Global Resonance drops.** Add rare collectible enemy drops and run-owned modifiers. Resolve each modifier for compatible skills at activation. Replace the prototype's per-skill Resonance rewards once pickup, compatibility, and restart behavior are verified. Use this system for MVP global passives.
+4. **Game feel and validation.** Playtest skill combinations, distinct builds, readability, and power growth. Keep difficulty independent of build strength and tune commercial balance after gameplay validation.
 
 ## Technical debt
 

@@ -8,7 +8,7 @@ Creative references are Vampire Survivors for builds and power growth, Risk of R
 
 ## Approved first prototype
 
-**Move → Fight → Defeat Abyss creatures → Absorb Aether → Acquire or level Resonances → Increase power.**
+The integrated prototype loop is **Move → Fight → Defeat Abyss creatures → Absorb Aether → Choose a Slash Resonance → Increase power.**
 
 - One bounded arena with responsive planar movement and an elevated follow camera.
 - Slash is the initial active skill. Dodge is a basic defensive move with an independent cooldown.
@@ -21,7 +21,7 @@ Skeletons telegraph a committed directional strike for 0.45 seconds, strike for 
 
 The WP-04 playtest passed all functional checks. The project owner found movement, mouse aiming, and manual attacks natural. Skeleton attacks were readable and avoidable, and their timing felt satisfactory. Combat was already enjoyable with the native placeholders. Animation polish can follow in later game-feel work.
 
-## Skills and Aether progression
+## Current skills and Aether progression
 
 - **Slash** has three configurable Resonance slots. Dodge receives no Resonances. A new Resonance takes one slot and starts at level 1. It can be acquired only once per skill and upgraded to its configurable cap, initially 10. Once slots are full, rewards only upgrade acquired Resonances. Restart resets all Resonances.
 - **Power** adds 25% of base damage per level. **Expansion** adds 15% to the attack's linear dimensions per level. **Haste** adds 15% attack frequency per level.
@@ -32,6 +32,13 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 - WP-05.2 adds Aether absorption. A defeated skeleton releases one orb worth one Aether. Orbs wait at the death location and follow once the player comes within 2 meters. Provisional attraction speed is 8 meters per second, with absorption within 0.3 meters. Aether and uncollected orbs reset on restart.
 - WP-05.3 starts the character at level 1 and caps character level at 100. The next level initially costs 9 Aether, then requirements grow by a factor of 1.085 per level before rounding up. A configurable multiplier supports accelerated playtests. Excess Aether carries forward, and one absorption can grant multiple levels. The pacing target is fast early progression and several hours to reach the cap. Exact pacing is open.
 - Each gained character level grants one reward. WP-05.4 pauses for up to three distinct valid choices per reward and resumes when the queue is resolved. Character leveling continues up to 100 after valid Resonance rewards run out. Bow and weapon selection are outside the initial prototype.
+
+## Approved progression direction
+
+- Character level-ups will offer skill acquisition and upgrades. Each skill has independent progression that increases its damage and can improve its specific mechanics.
+- Resonances will come from rare collectible enemy drops. They are global build modifiers that affect every compatible skill and take the place of a separate global passive system for the MVP.
+- Orbiting Blade is the next skill. It activates automatically and has configurable damage, blade count, cooldown, duration, orbital radius, and rotation speed. Skill progression may eventually sustain permanent uptime.
+- Perceptible Power Growth governs both skill upgrades and global Resonances. The current Slash reward flow remains the playable baseline until its replacement is validated.
 
 ## Art direction
 
