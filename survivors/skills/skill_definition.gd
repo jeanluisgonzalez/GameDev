@@ -2,6 +2,7 @@ class_name SkillDefinition
 extends Resource
 
 enum Stat { DAMAGE, COOLDOWN, SIZE, BLADE_COUNT, DURATION, ORBIT_RADIUS, ROTATION_SPEED, HIT_INTERVAL }
+enum CooldownPolicy { ON_ACTIVATION, ON_COMPLETION }
 
 const STAT_LABELS := ["Damage", "Cooldown", "Area size", "Blades", "Duration", "Radius", "Rotation", "Hit interval"]
 const STAT_UNITS := ["", " s", "×", "", " s", " m", " rev/s", " s"]
@@ -9,6 +10,7 @@ const STAT_UNITS := ["", " s", "×", "", " s", " m", " rev/s", " s"]
 @export var title: String
 @export var damage: float = 7.0
 @export_range(0.01, 10.0, 0.01, "or_greater") var cooldown: float = 1.0 / 0.75
+@export var cooldown_policy: CooldownPolicy = CooldownPolicy.ON_ACTIVATION
 @export var additional_stats: Array[Stat] = []
 @export_range(1, 100, 1, "or_greater") var maximum_level: int = 1
 ## When enabled, milestone targets are direct multipliers of the base stat.
@@ -61,7 +63,12 @@ func describe_transition(current: int, next: int) -> String:
 		if current > 0:
 			var before := stat_at_level(stat, current)
 			value = "%s → %s" % [_display_stat(stat, before), value]
-		lines.append("%s  %s" % [STAT_LABELS[stat], value])
+		var label: String = STAT_LABELS[stat]
+		if stat == Stat.COOLDOWN and cooldown_policy == CooldownPolicy.ON_COMPLETION:
+			label = "Cooldown after active phase"
+		lines.append("%s  %s" % [label, value])
+	if supports_stat(Stat.DURATION) and not milestones.has(Stat.DURATION):
+		lines.append("Active duration  %s" % _display_stat(Stat.DURATION, stat_at_level(Stat.DURATION, next)))
 	return "\n".join(lines)
 
 

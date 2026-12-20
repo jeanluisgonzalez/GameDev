@@ -864,7 +864,9 @@ func _test_orbiting_blade() -> bool:
 	_add_hurtbox(health, player.global_position + Vector3(0.0, 0.0, 2.0), ENEMY_HURTBOX_LAYER)
 	await create_timer(0.09).timeout
 	var group := attacks.get_child(0) as OrbitingBladeGroup if attacks.get_child_count() else null
-	_expect(group != null and not skill.attack_cooldown.is_stopped(), "Orbiting Blade automatically activates and starts its cooldown")
+	_expect(group != null and skill.attack_cooldown.is_stopped()
+		and skill.activate(attacks, player.global_position, Vector3.ZERO) == null,
+		"Orbiting Blade activates without starting cooldown and blocks another original")
 	if group == null:
 		return true
 	_expect(group.get_child_count() == 2 and
@@ -873,14 +875,14 @@ func _test_orbiting_blade() -> bool:
 	_expect(health.current_health == 85.0, "orbital contact deals damage once before the hit interval elapses")
 	var slash := player.slash_skill.activate(attacks, player.global_position, Vector3.FORWARD)
 	_expect(slash != null and not player.slash_skill.attack_cooldown.is_stopped()
-		and skill.attack_cooldown.time_left < skill.attack_cooldown.wait_time,
+		and skill.attack_cooldown.is_stopped(),
 		"Slash activates independently while Orbiting Blade is active")
 	await create_timer(0.15).timeout
 	_expect(health.current_health <= 70.0, "orbital contact can repeat after the target interval")
 	await create_timer(0.27).timeout
 	_expect(not is_instance_valid(group) and not skill.attack_cooldown.is_stopped(),
-		"the blade group expires while its activation cooldown continues")
-	await create_timer(0.45).timeout
+		"the blade group starts its cooldown when it expires")
+	await create_timer(0.88).timeout
 	_expect(attacks.get_child_count() == 1 and attacks.get_child(0) is OrbitingBladeGroup,
 		"a fresh group activates when cooldown becomes ready")
 	return true
@@ -912,8 +914,8 @@ func _test_orbiting_blade_continuity() -> bool:
 	_expect(dodged and start.distance_to(player.position) > 1.0 and is_instance_valid(group)
 		and group.global_position.is_equal_approx(player.global_position),
 		"the original group follows movement and Dodge")
-	_expect(is_instance_valid(group) and attacks.get_child_count() >= 2 and attacks.get_child(0) == group,
-		"short cooldown creates an independent group without replacing the original")
+	_expect(is_instance_valid(group) and attacks.get_child_count() == 1 and attacks.get_child(0) == group,
+		"a short cooldown cannot start an original while another is active")
 	if not is_instance_valid(group):
 		return true
 	var radial_throughout := true
@@ -948,7 +950,7 @@ func _test_orbiting_blade_continuity() -> bool:
 	var health := player.get_node("HealthComponent") as HealthComponent
 	health.take_damage(health.max_health)
 	await _settle_overlaps()
-	_expect(not is_instance_valid(group) and attacks.get_child_count() == 0,
+	_expect(not is_instance_valid(group) and attacks.get_child_count() == 0 and skill.attack_cooldown.is_stopped(),
 		"death despawns Orbiting Blade and prevents reactivation")
 	run.request_restart()
 	await _settle_overlaps()
@@ -1235,8 +1237,9 @@ func _test_leveling_hud_and_reset() -> bool:
 	if acquire_index < 0 or first_choices.size() != 2:
 		return false
 	_expect(run._reward_buttons[acquire_index].text.contains("Acquire Orbiting Blade")
-		and run._reward_buttons[acquire_index].text.contains("Rotation"),
-		"acquisition previews mechanical stats")
+		and run._reward_buttons[acquire_index].text.contains("Cooldown after active phase")
+		and run._reward_buttons[acquire_index].text.contains("Active duration  3"),
+		"acquisition previews duration and post-activation cooldown separately")
 	var attacks := run.get_node("World/Attacks")
 	run._unhandled_input(_left_click(Vector2(100, 100)))
 	_expect(not attacks.get_children().any(func(node: Node) -> bool: return node is SlashAttack),
@@ -1255,7 +1258,7 @@ func _test_leveling_hud_and_reset() -> bool:
 	await _settle_overlaps()
 	_expect(not paused and run.survival_time > time and run.progression.pending_rewards == 0,
 		"completing the last selection resumes play")
-	_expect(build.text == "Slash Lv 1\nOrbiting Blade Lv 2" and not orbit.attack_cooldown.is_stopped(),
+	_expect(build.text == "Slash Lv 1\nOrbiting Blade Lv 2" and orbit.original_activations == 1,
 		"HUD shows the independent levels and the acquired skill auto-activates after resume")
 	run.request_restart()
 	await _settle_overlaps()
@@ -1282,7 +1285,7 @@ func _test_skill_progression() -> bool:
 	_expect(orbit_definition.stat_at_level(SkillDefinition.Stat.BLADE_COUNT, 4) == 1.0
 		and orbit_definition.stat_at_level(SkillDefinition.Stat.BLADE_COUNT, 5) == 2.0
 		and orbit_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 50) == 3.0
-		and orbit_definition.stat_at_level(SkillDefinition.Stat.DURATION, 50) == 9.0
+		and orbit_definition.stat_at_level(SkillDefinition.Stat.DURATION, 50) == 3.0
 		and orbit_definition.stat_at_level(SkillDefinition.Stat.ROTATION_SPEED, 50) == 4.0
 		and orbit_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 50) == 1000.0,
 		"Orbiting Blade resolves integer blades and matches the advanced milestones")
@@ -1336,7 +1339,12 @@ func _test_advanced_slash() -> bool:
 func _test_advanced_orbiting_blade() -> bool:
 	var run := RUN_SCENE.instantiate() as SurvivalRun
 	run.spawn_interval = 30.0
+	run.resonance_rules = GlobalResonanceRules.new()
+	run.resonance_rules.echo_initial_chance = 1.0
+	run.resonance_rules.echo_repeat_delay = 0.5
 	_fixture.add_child(run)
+	run.global_resonances.select(GlobalResonanceRules.Kind.HASTE)
+	run.global_resonances.select(GlobalResonanceRules.Kind.ECHO)
 	var player := run.get_node("World/Player") as PlayerController
 	var orbit := player.get_node("OrbitingBlade") as SkillRuntime
 	var attacks := run.get_node("World/Attacks") as Node3D
@@ -1346,16 +1354,23 @@ func _test_advanced_orbiting_blade() -> bool:
 	await create_timer(0.14).timeout
 	var group := attacks.get_child(0) as OrbitingBladeGroup if attacks.get_child_count() else null
 	_expect(group != null and group.get_child_count() == 4 and target.current_health == 350.0
-		and is_equal_approx(orbit.attack_cooldown.wait_time, 5.0),
-		"level 20 applies four blades, damage and cooldown to actual combat")
+		and orbit.attack_cooldown.is_stopped(),
+		"level 20 applies four blades and 150 damage before the cooldown starts")
 	if group == null:
 		return true
-	await create_timer(5.05).timeout
-	_expect(is_instance_valid(group) and attacks.get_child_count() == 2,
-		"level 20 maintains uptime with two groups during overlapping lifetimes")
-	await create_timer(1.0).timeout
-	_expect(not is_instance_valid(group) and attacks.get_child_count() == 1,
-		"the original group expires independently while its successor stays active")
+	await create_timer(0.5).timeout
+	_expect(is_instance_valid(group) and attacks.get_child_count() == 2
+		and orbit.attack_cooldown.is_stopped() and orbit.original_activations == 1,
+		"Echo overlaps the original without consuming a cooldown or creating a new original")
+	await create_timer(2.48).timeout
+	_expect(not is_instance_valid(group) and attacks.get_child_count() == 1
+		and is_equal_approx(orbit.attack_cooldown.wait_time, 5.0 / 1.15),
+		"the fixed three-second original starts the Haste-adjusted cooldown while Echo stays active")
+	var time_left := orbit.attack_cooldown.time_left
+	await create_timer(0.55).timeout
+	_expect(attacks.get_child_count() == 0 and orbit.original_activations == 1
+		and orbit.attack_cooldown.time_left < time_left - 0.30,
+		"Echo expires independently without resetting or extending the cooldown")
 	return true
 
 
@@ -1416,14 +1431,11 @@ func _test_global_resonances() -> bool:
 	var haste := GlobalResonances.new(GlobalResonanceRules.new())
 	haste.select(kind.HASTE)
 	slash.global_resonances = haste
-	orbit.global_resonances = haste
 	slash.attack_cooldown.stop()
-	orbit.attack_cooldown.stop()
 	slash.activate(attacks, player.global_position, Vector3.BACK)
-	orbit.activate(attacks, player.global_position, Vector3.ZERO)
 	_expect(is_equal_approx(slash.attack_cooldown.wait_time, (1.0 / 0.75) / 1.15)
-		and is_equal_approx(orbit.attack_cooldown.wait_time, 8.0 / 1.15),
-		"Haste reduces both independent cooldowns")
+		and orbit.attack_cooldown.is_stopped(),
+		"Haste reduces the activation-based Slash cooldown while Orbiting Blade is still active")
 	return true
 
 

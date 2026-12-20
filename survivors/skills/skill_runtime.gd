@@ -11,6 +11,7 @@ var resonances: SkillResonances
 var global_resonances: GlobalResonances
 var level: int
 var original_activations: int
+var _original_active := false
 var _echo_timers: Array[Timer] = []
 
 @onready var attack_cooldown: Timer = $AttackCooldown
@@ -21,7 +22,7 @@ func _ready() -> void:
 
 
 func activate(attack_parent: Node3D, world_origin: Vector3, world_direction: Vector3) -> Node3D:
-	if level == 0 or not attack_cooldown.is_stopped():
+	if level == 0 or _original_active or not attack_cooldown.is_stopped():
 		return null
 	if not is_instance_valid(executor) or not is_instance_valid(attack_parent):
 		return null
@@ -51,9 +52,23 @@ func activate(attack_parent: Node3D, world_origin: Vector3, world_direction: Vec
 		stats, resonances, empowered, false) as Node3D
 	if instance == null:
 		return null
+	var cooldown := maxf(stats[SkillDefinition.Stat.COOLDOWN] / frequency,
+		definition.minimum_stats.get(SkillDefinition.Stat.COOLDOWN, 0.01))
+	if definition.cooldown_policy == SkillDefinition.CooldownPolicy.ON_COMPLETION:
+		if not instance.has_signal(&"attack_completed"):
+			push_error("Completion-based skill must emit attack_completed")
+			instance.queue_free()
+			return null
+		_original_active = true
+		instance.connect(&"attack_completed", func() -> void:
+			_original_active = false
+			attack_cooldown.start(cooldown)
+		, CONNECT_ONE_SHOT)
+		# Removal without completion releases the lock without starting a cooldown.
+		instance.tree_exiting.connect(func() -> void: _original_active = false, CONNECT_ONE_SHOT)
+	else:
+		attack_cooldown.start(cooldown)
 	original_activations += 1
-	attack_cooldown.start(maxf(stats[SkillDefinition.Stat.COOLDOWN] / frequency,
-		definition.minimum_stats.get(SkillDefinition.Stat.COOLDOWN, 0.01)))
 	if global_resonances != null and global_resonances.roll_echo():
 		var timer := Timer.new()
 		timer.one_shot = true

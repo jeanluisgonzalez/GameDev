@@ -19,7 +19,7 @@ Scope follows the [game design](GAME_DESIGN.md). Follow the technical developmen
 
 ## Proposed sequence after WP-08
 
-1. **WP-09 · Global Resonances.** Run-owned Power, Expansion, Haste, and Echo with rare collectible drops, independent reward progression, and intentional Orbiting Blade stacking. Passed 243 combat assertions, 31 script compile checks, four smoke checks, and a Forward+ preview. Headless horde measurements are recorded in the architecture notes. Pending playtesting and integration.
+1. **WP-09 · Global Resonances.** Run-owned Power, Expansion, Haste, and Echo with rare collectible drops and independent reward progression. Orbiting Blade has a fixed active phase, a completion-based cooldown, and independently timed Echo repeats. Pending playtesting and integration.
 2. **Game feel and validation.** Playtest skill combinations, distinct builds, readability, and power growth. Keep difficulty independent of build strength and tune commercial balance after gameplay validation.
 
 ## Technical debt

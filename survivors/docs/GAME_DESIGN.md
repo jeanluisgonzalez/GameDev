@@ -32,21 +32,21 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 - WP-05.2 adds Aether absorption. A defeated skeleton releases one orb worth one Aether. Orbs wait at the death location and follow once the player comes within 2 meters. Provisional attraction speed is 8 meters per second, with absorption within 0.3 meters. Aether and uncollected orbs reset on restart.
 - WP-05.3 starts the character at level 1 and caps character level at 100. The next level initially costs 9 Aether, then requirements grow by a factor of 1.085 per level before rounding up. A configurable multiplier supports accelerated playtests. Excess Aether carries forward, and one absorption can grant multiple levels. The pacing target is fast early progression and several hours to reach the cap. Exact pacing is open.
 - Each gained character level grants one acquisition or one skill level. The run pauses for up to three distinct eligible choices and resumes once the queue or catalog is exhausted. Up to three skills can be equipped, with Slash and Orbiting Blade as the initial catalog. Character leveling continues up to 100 when skill rewards run out. Restart restores Slash at level 1 and clears acquired skills.
-- **Orbiting Blade** becomes available through a level-up reward. It is weapon-independent, activates automatically, and follows the player through movement and Dodge. Level 1 starts with one blade, 15 damage, an 8-second cooldown, a 3-second duration, a 2-meter radius, and one revolution per second. Hits on the same target are separated by 0.5 seconds per group. At level 20 its 5-second cooldown and 6-second duration let successive groups overlap for continuous uptime. The initial cap is level 50.
+- **Orbiting Blade** becomes available through a level-up reward. It is weapon-independent, activates automatically, and follows the player through movement and Dodge. Level 1 starts with one blade, 15 damage, a 2-meter radius, and one revolution per second. The active phase lasts 3 seconds at every level, followed by an 8-second cooldown at level 1. Haste shortens the cooldown after the active phase. Hits on the same target are separated by 0.5 seconds per group. The initial cap is level 50.
 - Progression uses configurable milestones with linear interpolation between them. Blade count rounds down to a whole blade. Stats hold at the final milestone, and the level caps and stat limits are editable prototype settings.
 
 ### Experimental WP-08 milestones
 
 The Slash multipliers use the original bases of 7 damage, 1.24 m outer radius, and a cooldown of about 1.33 s. Orbiting Blade uses the listed absolute values at its default base tuning.
 
-| Skill level | Slash damage | Slash linear size | Slash cooldown | Orbiting Blade damage | Blades | Orbit cooldown | Orbit duration | Orbit rev/s |
-|---|---|---|---|---|---|---|---|---|
-| 1 | ×2 | ×1.0 | ×1.00 | 15 | 1 | 8 s | 3 s | 1.0 |
-| 5 | ×6 | ×1.5 | ×0.80 | 30 | 2 | 7 s | 4 s | 1.2 |
-| 10 | ×15 | ×2.0 | ×0.60 | 60 | 3 | 6 s | 5 s | 1.5 |
-| 20 | ×40 | ×3.0 | ×0.40 | 150 | 4 | 5 s | 6 s | 2.0 |
-| 30 | ×80 | ×4.0 | ×0.25 | 375 | 6 | 4 s | 7 s | 2.5 |
-| 50 | ×200 | ×5.0 | ×0.15 | 1,000 | 10 | 3 s | 9 s | 4.0 |
+| Skill level | Slash damage | Slash linear size | Slash cooldown | Orbiting Blade damage | Blades | Orbit cooldown after active phase | Orbit rev/s |
+|---|---|---|---|---|---|---|---|
+| 1 | ×2 | ×1.0 | ×1.00 | 15 | 1 | 8 s | 1.0 |
+| 5 | ×6 | ×1.5 | ×0.80 | 30 | 2 | 7 s | 1.2 |
+| 10 | ×15 | ×2.0 | ×0.60 | 60 | 3 | 6 s | 1.5 |
+| 20 | ×40 | ×3.0 | ×0.40 | 150 | 4 | 5 s | 2.0 |
+| 30 | ×80 | ×4.0 | ×0.25 | 375 | 6 | 4 s | 2.5 |
+| 50 | ×200 | ×5.0 | ×0.15 | 1,000 | 10 | 3 s | 4.0 |
 
 The repository's experimental Aether requirement multiplier is 1.0. Lower it in the run's Level Curve for accelerated playtesting.
 
@@ -55,7 +55,7 @@ The repository's experimental Aether requirement multiplier is 1.0. Lower it in 
 - Skeletons have a 1% chance to drop a violet Resonance crystal. Collecting it offers up to three choices. The run holds up to three Resonances, each capped at level 10. Character level-ups continue to grant skills and skill levels.
 - **Power** empowers every third original activation of each skill. Its damage multiplier grows from ×1.5 to ×2.4. **Expansion** adds 15% per level to Slash dimensions and Orbiting Blade radius. Expanded blades sweep a rotating radial strip toward the outer edge with their original sword size. **Haste** adds 15% activation frequency per level.
 - **Echo** provides a 20% to 65% chance to repeat an activation after 0.12 seconds, with a five-percentage-point increase per level. The repeat inherits the original stats and Power bonus and leaves the normal cooldown and Power counter alone.
-- Orbiting Blade groups can overlap through Haste, duration, or Echo. Each group has its own hit interval tracking. The provisional technical ceiling is 24 simultaneous groups per runtime.
+- Echo can overlap the original Orbiting Blade group and each group tracks hits independently. The original group alone controls when the next normal activation becomes available. The provisional technical ceiling is 24 simultaneous groups per runtime.
 
 ## Art direction
 

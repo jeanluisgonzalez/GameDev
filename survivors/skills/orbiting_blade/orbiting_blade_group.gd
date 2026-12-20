@@ -1,6 +1,8 @@
 class_name OrbitingBladeGroup
 extends Node3D
 
+signal attack_completed
+
 const BLADE := preload("res://skills/orbiting_blade/orbiting_blade.tscn")
 
 var player: Node3D
@@ -41,8 +43,12 @@ func configure(stats: Dictionary[SkillDefinition.Stat, float], phase: float, exp
 
 
 func _physics_process(delta: float) -> void:
+	if not is_instance_valid(player) or is_queued_for_deletion():
+		queue_free()
+		return
 	_remaining -= delta
-	if _remaining <= 0.0 or not is_instance_valid(player) or is_queued_for_deletion():
+	if _remaining <= 0.0:
+		attack_completed.emit()
 		queue_free()
 		return
 
