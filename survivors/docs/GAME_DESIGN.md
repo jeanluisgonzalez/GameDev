@@ -35,6 +35,21 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 - **Orbiting Blade** becomes available through a level-up reward. It is weapon-independent, activates automatically, and follows the player through movement and Dodge. Level 1 starts with one blade, 15 damage, an 8-second cooldown, a 3-second duration, a 2-meter radius, and one revolution per second. Hits on the same target are separated by 0.5 seconds. At level 20 its 5-second cooldown and 6-second duration let the same group stay active. The initial cap is level 50.
 - Progression uses configurable milestones with linear interpolation between them. Blade count rounds down to a whole blade. Stats hold at the final milestone, and the level caps and stat limits are editable prototype settings.
 
+### Experimental WP-08 milestones
+
+The Slash multipliers use the original bases of 7 damage, 1.24 m outer radius, and a cooldown of about 1.33 s. Orbiting Blade uses the listed absolute values at its default base tuning.
+
+| Skill level | Slash damage | Slash linear size | Slash cooldown | Orbiting Blade damage | Blades | Orbit cooldown | Orbit duration | Orbit rev/s |
+|---|---|---|---|---|---|---|---|---|
+| 1 | ×2 | ×1.0 | ×1.00 | 15 | 1 | 8 s | 3 s | 1.0 |
+| 5 | ×6 | ×1.5 | ×0.80 | 30 | 2 | 7 s | 4 s | 1.2 |
+| 10 | ×15 | ×2.0 | ×0.60 | 60 | 3 | 6 s | 5 s | 1.5 |
+| 20 | ×40 | ×3.0 | ×0.40 | 150 | 4 | 5 s | 6 s | 2.0 |
+| 30 | ×80 | ×4.0 | ×0.25 | 375 | 6 | 4 s | 7 s | 2.5 |
+| 50 | ×200 | ×5.0 | ×0.15 | 1,000 | 10 | 3 s | 9 s | 4.0 |
+
+The repository's experimental Aether requirement multiplier is 1.0. Lower it in the run's Level Curve for accelerated playtesting.
+
 ## Approved progression direction
 
 - Resonances will come from rare collectible enemy drops. They are global build modifiers that affect every compatible skill and take the place of a separate global passive system for the MVP.
