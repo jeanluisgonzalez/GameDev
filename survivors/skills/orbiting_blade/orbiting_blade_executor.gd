@@ -2,21 +2,33 @@ extends Node
 
 const GROUP := preload("res://skills/orbiting_blade/orbiting_blade_group.tscn")
 
-var _active: OrbitingBladeGroup
+@export_range(1, 64) var instance_limit: int = 24
+var _active: Array[OrbitingBladeGroup] = []
+var _next_phase: float
 
 
 func execute(
 		attack_parent: Node3D, world_origin: Vector3, _direction: Vector3,
-		stats: Dictionary[SkillDefinition.Stat, float], _resonances: SkillResonances
+		stats: Dictionary[SkillDefinition.Stat, float], _resonances: SkillResonances,
+		empowered: bool = false, echoed: bool = false
 ) -> Node3D:
 	var runtime := get_parent() as SkillRuntime
 	var player := runtime.get_parent() as PlayerController
-	if not is_instance_valid(_active) or _active.is_queued_for_deletion():
-		_active = GROUP.instantiate() as OrbitingBladeGroup
-		_active.player = player
-		_active.position = attack_parent.to_local(world_origin)
-		attack_parent.add_child(_active)
-		var health := player.get_node("HealthComponent") as HealthComponent
-		health.died.connect(_active.queue_free, CONNECT_ONE_SHOT)
-	_active.refresh(stats)
-	return _active
+	if _active.size() >= instance_limit:
+		return null
+	var group := GROUP.instantiate() as OrbitingBladeGroup
+	group.player = player
+	group.position = attack_parent.to_local(world_origin)
+	group.set_meta(&"empowered", empowered)
+	group.set_meta(&"echoed", echoed)
+	var base_radius := runtime.definition.stat_at_level(SkillDefinition.Stat.ORBIT_RADIUS, runtime.level)
+	var expanded := stats[SkillDefinition.Stat.ORBIT_RADIUS] > base_radius
+	var phase: float = 0.0 if _active.is_empty() else _active[-1]._angle + _next_phase
+	_next_phase = fposmod(_next_phase + TAU * 0.381966, TAU)
+	_active.append(group)
+	group.tree_exiting.connect(func() -> void: _active.erase(group), CONNECT_ONE_SHOT)
+	attack_parent.add_child(group)
+	var health := player.get_node("HealthComponent") as HealthComponent
+	health.died.connect(group.queue_free, CONNECT_ONE_SHOT)
+	group.configure(stats, phase, expanded)
+	return group

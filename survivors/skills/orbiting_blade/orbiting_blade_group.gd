@@ -15,19 +15,26 @@ var _hit_interval: float
 var _damage: float
 
 
-func refresh(stats: Dictionary[SkillDefinition.Stat, float]) -> void:
+func configure(stats: Dictionary[SkillDefinition.Stat, float], phase: float, expanded: bool) -> void:
+	_angle = phase
 	_remaining = stats[SkillDefinition.Stat.DURATION]
 	_radius = stats[SkillDefinition.Stat.ORBIT_RADIUS]
 	_rotation_speed = stats[SkillDefinition.Stat.ROTATION_SPEED] * TAU
 	_hit_interval = stats[SkillDefinition.Stat.HIT_INTERVAL]
 	_damage = stats[SkillDefinition.Stat.DAMAGE]
 	var blade_count := int(stats[SkillDefinition.Stat.BLADE_COUNT])
-	while _blades.size() > blade_count:
-		var blade := _blades.pop_back() as HitboxComponent
-		remove_child(blade)
-		blade.queue_free()
-	while _blades.size() < blade_count:
+	for index in range(blade_count):
 		var blade := BLADE.instantiate() as HitboxComponent
+		if expanded:
+			var collision := blade.get_node("CollisionShape3D") as CollisionShape3D
+			var box := collision.shape.duplicate() as BoxShape3D
+			var edge := collision.position.z + box.size.z * 0.5
+			box.size.z = _radius + edge
+			collision.position.z = (edge - _radius) * 0.5
+			collision.shape = box
+		var visuals := blade.get_node_or_null("Visuals")
+		if visuals != null and visuals.has_method(&"configure"):
+			visuals.configure(_radius, expanded, get_meta(&"empowered", false), get_meta(&"echoed", false))
 		_blades.append(blade)
 		add_child(blade)
 	_place_blades()

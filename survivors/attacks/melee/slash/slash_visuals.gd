@@ -7,6 +7,11 @@ func _ready() -> void:
 	var slash := get_parent() as SlashAttack
 	var material := slash_mesh.material_override.duplicate() as ShaderMaterial
 	slash_mesh.material_override = material
+	if slash.get_meta(&"empowered", false):
+		material.set_shader_parameter("edge_color", Color(1.0, 0.77, 0.37))
+		material.set_shader_parameter("base_opacity", 1.0)
+	if slash.get_meta(&"echoed", false):
+		material.set_shader_parameter("slash_color", Color(0.67, 0.55, 0.95))
 	var mesh := slash_mesh.mesh.duplicate() as PlaneMesh
 	mesh.size = Vector2.ONE * slash.outer_radius * 2.0
 	slash_mesh.mesh = mesh

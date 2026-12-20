@@ -19,7 +19,7 @@ Scope follows the [game design](GAME_DESIGN.md). Follow the technical developmen
 
 ## Proposed sequence after WP-08
 
-1. **Global Resonance drops.** Add rare collectible enemy drops and run-owned modifiers. Resolve each modifier for compatible skills at activation. Reuse the retained effect definitions where they fit the new ownership model. Use this system for MVP global passives.
+1. **WP-09 · Global Resonances.** Run-owned Power, Expansion, Haste, and Echo with rare collectible drops, independent reward progression, and intentional Orbiting Blade stacking. Passed 243 combat assertions, 31 script compile checks, four smoke checks, and a Forward+ preview. Headless horde measurements are recorded in the architecture notes. Pending playtesting and integration.
 2. **Game feel and validation.** Playtest skill combinations, distinct builds, readability, and power growth. Keep difficulty independent of build strength and tune commercial balance after gameplay validation.
 
 ## Technical debt

@@ -4,6 +4,7 @@ extends Node3D
 const WORLD := preload("res://run/run_world.tscn")
 const SKELETON := preload("res://actors/enemies/skeleton_minion/SkeletonMinion.tscn")
 const AETHER_ORB := preload("res://run/aether/aether_orb.tscn")
+const RESONANCE_ORB := preload("res://run/aether/resonance_orb.tscn")
 const SPAWN_LIMIT := 19.0
 const SPAWN_DIRECTIONS := 16
 
@@ -16,11 +17,14 @@ const SPAWN_DIRECTIONS := 16
 ])
 @export_range(1, 1000, 1, "or_greater") var active_enemy_limit: int = 150
 @export var level_curve: AetherLevelCurve
+@export var resonance_rules: GlobalResonanceRules = GlobalResonanceRules.new()
 @export_range(1, 3, 1) var equipped_skill_limit: int = 3
 
 var survival_time: float = 0.0
 var defeated: int = 0
 var progression: AetherProgression
+var global_resonances: GlobalResonances
+var _pending_resonance_rewards: int
 var _spawn_left: float
 var _last_second: int = -1
 var _running: bool = false
@@ -37,6 +41,7 @@ var _level_pulse: Tween
 var _pickup_pulse: Tween
 var _skills: Array[SkillRuntime] = []
 var _reward_choices: Array[SkillRuntime] = []
+var _resonance_choices: Array[int] = []
 var _reward_buttons: Array[Button] = []
 
 @onready var _health_label: Label = $HUD/Stats/Readout/Health
@@ -54,10 +59,14 @@ var _reward_buttons: Array[Button] = []
 @onready var _reward_menu: ColorRect = $HUD/Rewards
 @onready var _reward_content: VBoxContainer = $HUD/Rewards/Center/Card/Content
 @onready var _reward_remaining: Label = $HUD/Rewards/Center/Card/Content/Remaining
+@onready var _reward_title: Label = $HUD/Rewards/Center/Card/Content/Title
+@onready var _resonance_text := Label.new()
 
 
 func _ready() -> void:
 	_restart_button.pressed.connect(request_restart)
+	_build_text.get_parent().add_child(_resonance_text)
+	_resonance_text.modulate = Color(0.88, 0.73, 1.0)
 	for index in range(3):
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(320.0, 58.0)
@@ -117,6 +126,8 @@ func _start_run() -> void:
 	survival_time = 0.0
 	defeated = 0
 	progression = AetherProgression.new(level_curve)
+	global_resonances = GlobalResonances.new(resonance_rules)
+	_pending_resonance_rewards = 0
 	progression.level_gained.connect(_on_level_gained)
 	_spawn_left = maxf(spawn_interval, 0.1)
 	_last_second = 0
@@ -130,6 +141,7 @@ func _start_run() -> void:
 	for child in _player.get_children():
 		var skill := child as SkillRuntime
 		if skill != null:
+			skill.global_resonances = global_resonances
 			_skills.append(skill)
 	_health = _player.get_node("HealthComponent") as HealthComponent
 	_enemies = _world.get_node("Enemies") as Node3D
@@ -192,24 +204,40 @@ func _spawn_enemy() -> void:
 		enemy.target = _player
 		enemy.attack_parent = _attacks
 		var health := enemy.get_node("HealthComponent") as HealthComponent
-		health.died.connect(_on_enemy_defeated.bind(enemy, enemy.aether_reward))
+		health.died.connect(_on_enemy_defeated.bind(enemy, enemy.aether_reward, enemy.resonance_drop_chance))
 		_enemies.add_child(enemy)
 		return
 
 
-func _on_enemy_defeated(enemy: Node3D, reward: int) -> void:
+func _on_enemy_defeated(enemy: Node3D, reward: int, drop_chance: float = 0.0) -> void:
 	if not _running:
 		return
 	defeated += 1
 	_defeated_label.text = "DEFEATED  %d" % defeated
-	if reward <= 0:
-		return
-	var orb := AETHER_ORB.instantiate() as AetherOrb
+	if reward > 0:
+		_spawn_drop(AETHER_ORB, enemy.global_position, reward, _on_aether_absorbed)
+	if drop_chance > 0.0 and global_resonances.rng.randf() < drop_chance:
+		_spawn_drop(RESONANCE_ORB, enemy.global_position, 1, _on_resonance_absorbed)
+
+
+func _spawn_drop(scene: PackedScene, location: Vector3, reward: int, on_absorbed: Callable) -> void:
+	var orb := scene.instantiate() as AetherOrb
 	orb.amount = reward
 	orb.player = _player
-	orb.position = _orbs.to_local(enemy.global_position)
-	orb.absorbed.connect(_on_aether_absorbed)
+	orb.position = _orbs.to_local(location)
+	orb.absorbed.connect(on_absorbed)
 	_orbs.add_child(orb)
+
+
+func _on_resonance_absorbed(_amount: int) -> void:
+	if _running:
+		_pending_resonance_rewards += 1
+		_open_rewards_if_idle.call_deferred()
+
+
+func _open_rewards_if_idle() -> void:
+	if not _reward_menu.visible:
+		_present_rewards()
 
 
 func _on_aether_absorbed(amount: int) -> void:
@@ -219,7 +247,7 @@ func _on_aether_absorbed(amount: int) -> void:
 	progression.absorb(amount)
 	_update_leveling()
 	if not had_pending and progression.pending_rewards > 0:
-		_present_rewards.call_deferred()
+		_open_rewards_if_idle.call_deferred()
 	if _pickup_pulse != null:
 		_pickup_pulse.kill()
 	_aether_text.modulate = Color(1.4, 1.35, 1.15)
@@ -236,7 +264,17 @@ func _update_leveling() -> void:
 
 
 func _present_rewards() -> void:
-	if not _running or progression.pending_rewards == 0:
+	if not _running:
+		return
+	_resonance_choices.clear()
+	if _pending_resonance_rewards > 0:
+		_resonance_choices = global_resonances.valid_choices()
+		if not _resonance_choices.is_empty():
+			_present_resonance_rewards()
+			return
+		_pending_resonance_rewards = 0
+	if progression.pending_rewards == 0:
+		_close_rewards()
 		return
 	_reward_choices = _eligible_skills()
 	if _reward_choices.is_empty():
@@ -246,6 +284,7 @@ func _present_rewards() -> void:
 	_reward_choices.shuffle()
 	_reward_choices.resize(mini(_reward_choices.size(), _reward_buttons.size()))
 	_reward_remaining.text = "%d pending" % progression.pending_rewards
+	_reward_title.text = "Choose a skill reward"
 	for index in range(_reward_buttons.size()):
 		var button := _reward_buttons[index]
 		button.visible = index < _reward_choices.size()
@@ -262,19 +301,50 @@ func _present_rewards() -> void:
 	_reward_buttons[0].grab_focus()
 
 
+func _present_resonance_rewards() -> void:
+	_reward_choices.clear()
+	_resonance_choices.shuffle()
+	_resonance_choices.resize(mini(_resonance_choices.size(), _reward_buttons.size()))
+	_reward_title.text = "Choose a global Resonance"
+	_reward_remaining.text = "%d pending · %d / %d slots" % [
+		_pending_resonance_rewards, global_resonances.occupied_slots(), resonance_rules.slot_count,
+	]
+	var catalog := resonance_rules.catalog()
+	for index in range(_reward_buttons.size()):
+		var button := _reward_buttons[index]
+		button.visible = index < _resonance_choices.size()
+		if button.visible:
+			var kind := _resonance_choices[index]
+			var level := global_resonances.level_of(kind)
+			var heading := "Acquire %s · Lv 1" % catalog[kind].title if level == 0 else (
+				"%s · Lv %d → %d" % [catalog[kind].title, level, level + 1])
+			var preview := resonance_rules.describe(kind, level + 1)
+			if level > 0:
+				preview = "%s\nNext  %s" % [resonance_rules.describe(kind, level), preview]
+			button.text = "%s\n%s" % [heading, preview]
+	_reward_menu.show()
+	get_tree().paused = true
+	_reward_buttons[0].grab_focus()
+
+
 func _choose_reward(index: int) -> void:
-	if not _running or not _reward_menu.visible or index < 0 or index >= _reward_choices.size():
+	if not _running or not _reward_menu.visible or index < 0:
 		return
 	get_viewport().set_input_as_handled()
+	if not _resonance_choices.is_empty():
+		if index < _resonance_choices.size() and global_resonances.select(_resonance_choices[index]):
+			_pending_resonance_rewards -= 1
+			_update_build()
+			_present_rewards()
+		return
+	if index >= _reward_choices.size():
+		return
 	var skill := _reward_choices[index]
 	if not _eligible_skills().has(skill) or not progression.consume_pending_reward():
 		return
 	skill.level += 1
 	_update_build()
-	if progression.pending_rewards > 0:
-		_present_rewards()
-	else:
-		_close_rewards()
+	_present_rewards()
 
 
 func _close_rewards() -> void:
@@ -282,6 +352,7 @@ func _close_rewards() -> void:
 		_reward_menu.hide()
 		get_tree().paused = false
 	_reward_choices.clear()
+	_resonance_choices.clear()
 
 
 func _update_build() -> void:
@@ -290,6 +361,17 @@ func _update_build() -> void:
 		if skill.level > 0:
 			entries.append("%s Lv %d" % [skill.definition.title, skill.level])
 	_build_text.text = "\n".join(entries)
+	var resonance_entries := PackedStringArray(["RESONANCES  %d / %d" % [
+		global_resonances.occupied_slots(), resonance_rules.slot_count,
+	]])
+	var catalog := resonance_rules.catalog()
+	for kind in range(catalog.size()):
+		var level := global_resonances.level_of(kind)
+		if level > 0:
+			resonance_entries.append("%s Lv %d\n%s" % [
+				catalog[kind].title, level, resonance_rules.describe(kind, level),
+			])
+	_resonance_text.text = "\n".join(resonance_entries)
 
 
 func _eligible_skills() -> Array[SkillRuntime]:
@@ -328,6 +410,8 @@ func _end_run() -> void:
 		return
 	_running = false
 	_close_rewards()
+	for skill in _skills:
+		skill.cancel_echoes()
 	_player.set_physics_process(false)
 	_player.velocity = Vector3.ZERO
 	_orbs.queue_free()

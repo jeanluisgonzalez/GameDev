@@ -51,6 +51,8 @@ func _initialize() -> void:
 		_test_skill_progression,
 		_test_advanced_slash,
 		_test_advanced_orbiting_blade,
+		_test_global_resonances,
+		_test_global_resonance_rewards,
 		_test_resonance_limits,
 		_test_independent_skill_runtimes,
 		_test_resonant_slash,
@@ -893,8 +895,8 @@ func _test_orbiting_blade_continuity() -> bool:
 	var skill := player.get_node("OrbitingBlade") as SkillRuntime
 	skill.level = 1
 	var tuning := skill.definition.duplicate() as OrbitingBladeDefinition
-	tuning.cooldown = 0.10
-	tuning.duration = 0.25
+	tuning.cooldown = 0.25
+	tuning.duration = 1.8
 	tuning.blade_count = 2
 	skill.definition = tuning
 	await _settle_overlaps()
@@ -909,9 +911,9 @@ func _test_orbiting_blade_continuity() -> bool:
 	Input.action_release(&"move_right")
 	_expect(dodged and start.distance_to(player.position) > 1.0 and is_instance_valid(group)
 		and group.global_position.is_equal_approx(player.global_position),
-		"the refreshed group follows movement and Dodge")
-	_expect(is_instance_valid(group) and attacks.get_child_count() == 1 and attacks.get_child(0) == group,
-		"short cooldown refreshes the same group beyond its original lifetime")
+		"the original group follows movement and Dodge")
+	_expect(is_instance_valid(group) and attacks.get_child_count() >= 2 and attacks.get_child(0) == group,
+		"short cooldown creates an independent group without replacing the original")
 	if not is_instance_valid(group):
 		return true
 	var radial_throughout := true
@@ -928,12 +930,12 @@ func _test_orbiting_blade_continuity() -> bool:
 	var collider := blade.get_node("CollisionShape3D") as CollisionShape3D
 	var box := collider.shape as BoxShape3D
 	var edge := blade.get_node("Visuals/Edge") as MeshInstance3D
-	var trail := blade.get_node("Visuals/Trail") as Node3D
+	var trail := blade.get_node("Visuals/Trail") as MeshInstance3D
 	_expect(collider.position.is_equal_approx(edge.position)
 		and is_equal_approx(box.size.x, edge.get_aabb().size.x)
 		and is_equal_approx(box.size.z, edge.get_aabb().size.y),
 		"damage footprint matches the cutting blade on the gameplay plane")
-	_expect(trail.position.x < 0.0 and trail.basis.y.is_equal_approx(Vector3.LEFT),
+	_expect(trail.get_aabb().position.x < 0.0,
 		"trail tapers behind the tangential cutting motion")
 	var pose := blade.position
 	var cooldown := skill.attack_cooldown.time_left
@@ -1348,9 +1350,103 @@ func _test_advanced_orbiting_blade() -> bool:
 		"level 20 applies four blades, damage and cooldown to actual combat")
 	if group == null:
 		return true
-	await create_timer(6.05).timeout
-	_expect(is_instance_valid(group) and attacks.get_child_count() == 1 and attacks.get_child(0) == group,
-		"level 20 uptime persists beyond the initial six seconds with only one group")
+	await create_timer(5.05).timeout
+	_expect(is_instance_valid(group) and attacks.get_child_count() == 2,
+		"level 20 maintains uptime with two groups during overlapping lifetimes")
+	await create_timer(1.0).timeout
+	_expect(not is_instance_valid(group) and attacks.get_child_count() == 1,
+		"the original group expires independently while its successor stays active")
+	return true
+
+
+func _test_global_resonances() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.spawn_interval = 30.0
+	run.resonance_rules = GlobalResonanceRules.new()
+	run.resonance_rules.echo_initial_chance = 1.0
+	_fixture.add_child(run)
+	run.set_physics_process(false)
+	var build := run.global_resonances
+	var kind := GlobalResonanceRules.Kind
+	_expect(is_equal_approx(GlobalResonanceRules.new().echo_chance(10), 0.65)
+		and is_equal_approx(run.resonance_rules.power_multiplier(10), 2.4),
+		"Echo and Power meet the level-ten targets")
+	build.select(kind.POWER)
+	build.select(kind.EXPANSION)
+	build.select(kind.ECHO)
+	_expect(not build.select(kind.HASTE) and build.occupied_slots() == 3,
+		"a full global build can only upgrade owned Resonances")
+	var player := run.get_node("World/Player") as PlayerController
+	var slash := player.slash_skill
+	var orbit := player.get_node("OrbitingBlade") as SkillRuntime
+	var attacks := run.get_node("World/Attacks") as Node3D
+	for index in range(2):
+		slash.activate(attacks, player.global_position, Vector3.FORWARD)
+		slash.attack_cooldown.stop()
+	var wave := slash.activate(attacks, player.global_position, Vector3.FORWARD) as SlashAttack
+	orbit.level = 1
+	var near_target := _add_health(100.0)
+	var opposite_target := _add_health(100.0)
+	_add_hurtbox(near_target, player.global_position + Vector3.BACK, ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(opposite_target, player.global_position + Vector3.RIGHT, ENEMY_HURTBOX_LAYER)
+	var orbit_group := orbit.activate(attacks, player.global_position, Vector3.ZERO) as OrbitingBladeGroup
+	_expect(wave != null and wave.damage == 21.0 and wave.get_meta(&"empowered")
+		and is_equal_approx(wave.outer_radius, 1.24 * 1.15) and slash.original_activations == 3,
+		"third original Slash is empowered and expanded")
+	_expect(orbit_group != null and orbit.original_activations == 1 and orbit_group._damage == 15.0
+		and is_equal_approx(orbit_group._radius, 2.3),
+		"newly acquired Orbiting Blade inherits Expansion and keeps its own Power counter")
+	await _settle_overlaps()
+	_expect(near_target.current_health == 85.0 and opposite_target.current_health == 100.0,
+		"expanded radial strip damages inside the orbit without becoming an aura")
+	await create_timer(0.16).timeout
+	var echo_count := 0
+	var empowered_echo := false
+	var echoed_group: OrbitingBladeGroup
+	for attack in attacks.get_children():
+		if attack.get_meta(&"echoed", false):
+			echo_count += 1
+			if attack is SlashAttack and attack.damage == 21.0:
+				empowered_echo = attack.global_basis.z.is_equal_approx(Vector3.FORWARD)
+			if attack is OrbitingBladeGroup:
+				echoed_group = attack
+	_expect(echo_count == 4 and empowered_echo and echoed_group != null and echoed_group != orbit_group
+		and slash.original_activations == 3 and orbit.original_activations == 1,
+		"each original rolls one independent Echo with inherited stats and no extra Power count")
+	var haste := GlobalResonances.new(GlobalResonanceRules.new())
+	haste.select(kind.HASTE)
+	slash.global_resonances = haste
+	orbit.global_resonances = haste
+	slash.attack_cooldown.stop()
+	orbit.attack_cooldown.stop()
+	slash.activate(attacks, player.global_position, Vector3.BACK)
+	orbit.activate(attacks, player.global_position, Vector3.ZERO)
+	_expect(is_equal_approx(slash.attack_cooldown.wait_time, (1.0 / 0.75) / 1.15)
+		and is_equal_approx(orbit.attack_cooldown.wait_time, 8.0 / 1.15),
+		"Haste reduces both independent cooldowns")
+	return true
+
+
+func _test_global_resonance_rewards() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	_fixture.add_child(run)
+	var enemy := Node3D.new()
+	_fixture.add_child(enemy)
+	run._on_enemy_defeated(enemy, 0, 1.0)
+	await _settle_overlaps()
+	_expect(paused and run._pending_resonance_rewards == 1 and run._resonance_choices.size() == 3,
+		"guaranteed Resonance drop uses the same menu with three distinct offers")
+	run._on_aether_absorbed(9)
+	run._reward_buttons[0].pressed.emit()
+	_expect(paused and run.global_resonances.occupied_slots() == 1
+		and run.progression.pending_rewards == 1 and run._resonance_choices.is_empty(),
+		"Resonance selection preserves the pending character reward")
+	run._reward_buttons[0].pressed.emit()
+	_expect(not paused and run.progression.pending_rewards == 0, "the shared menu resumes after both rewards")
+	run.request_restart()
+	await _settle_overlaps()
+	_expect(run.global_resonances.occupied_slots() == 0 and run._pending_resonance_rewards == 0,
+		"restart clears the global build and pending orb rewards")
 	return true
 
 

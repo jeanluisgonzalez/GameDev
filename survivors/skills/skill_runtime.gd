@@ -8,7 +8,10 @@ extends Node
 @export_range(0, 100, 1) var starting_level: int = 1
 
 var resonances: SkillResonances
+var global_resonances: GlobalResonances
 var level: int
+var original_activations: int
+var _echo_timers: Array[Timer] = []
 
 @onready var attack_cooldown: Timer = $AttackCooldown
 
@@ -40,6 +43,35 @@ func activate(attack_parent: Node3D, world_origin: Vector3, world_direction: Vec
 	stats[SkillDefinition.Stat.COOLDOWN] = definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, level)
 	for stat in definition.additional_stats:
 		stats[stat] = definition.stat_at_level(stat, level)
-	attack_cooldown.start(stats[SkillDefinition.Stat.COOLDOWN] / frequency)
-	return execute.call(attack_parent, world_origin, direction.normalized(),
-		stats, resonances) as Node3D
+	direction = direction.normalized()
+	var empowered := false
+	if global_resonances != null:
+		empowered = global_resonances.apply(stats, original_activations + 1)
+	var instance := execute.call(attack_parent, world_origin, direction,
+		stats, resonances, empowered, false) as Node3D
+	if instance == null:
+		return null
+	original_activations += 1
+	attack_cooldown.start(maxf(stats[SkillDefinition.Stat.COOLDOWN] / frequency,
+		definition.minimum_stats.get(SkillDefinition.Stat.COOLDOWN, 0.01)))
+	if global_resonances != null and global_resonances.roll_echo():
+		var timer := Timer.new()
+		timer.one_shot = true
+		timer.process_callback = Timer.TIMER_PROCESS_PHYSICS
+		_echo_timers.append(timer)
+		add_child(timer)
+		timer.timeout.connect(func() -> void:
+			_echo_timers.erase(timer)
+			if is_instance_valid(attack_parent) and not attack_parent.is_queued_for_deletion() and execute.is_valid():
+				execute.call(attack_parent, world_origin, direction, stats, resonances, empowered, true)
+			timer.queue_free()
+		)
+		timer.start(global_resonances.rules.echo_repeat_delay)
+	return instance
+
+
+func cancel_echoes() -> void:
+	for timer in _echo_timers:
+		timer.stop()
+		timer.queue_free()
+	_echo_timers.clear()

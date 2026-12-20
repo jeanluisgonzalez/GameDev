@@ -32,7 +32,7 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 - WP-05.2 adds Aether absorption. A defeated skeleton releases one orb worth one Aether. Orbs wait at the death location and follow once the player comes within 2 meters. Provisional attraction speed is 8 meters per second, with absorption within 0.3 meters. Aether and uncollected orbs reset on restart.
 - WP-05.3 starts the character at level 1 and caps character level at 100. The next level initially costs 9 Aether, then requirements grow by a factor of 1.085 per level before rounding up. A configurable multiplier supports accelerated playtests. Excess Aether carries forward, and one absorption can grant multiple levels. The pacing target is fast early progression and several hours to reach the cap. Exact pacing is open.
 - Each gained character level grants one acquisition or one skill level. The run pauses for up to three distinct eligible choices and resumes once the queue or catalog is exhausted. Up to three skills can be equipped, with Slash and Orbiting Blade as the initial catalog. Character leveling continues up to 100 when skill rewards run out. Restart restores Slash at level 1 and clears acquired skills.
-- **Orbiting Blade** becomes available through a level-up reward. It is weapon-independent, activates automatically, and follows the player through movement and Dodge. Level 1 starts with one blade, 15 damage, an 8-second cooldown, a 3-second duration, a 2-meter radius, and one revolution per second. Hits on the same target are separated by 0.5 seconds. At level 20 its 5-second cooldown and 6-second duration let the same group stay active. The initial cap is level 50.
+- **Orbiting Blade** becomes available through a level-up reward. It is weapon-independent, activates automatically, and follows the player through movement and Dodge. Level 1 starts with one blade, 15 damage, an 8-second cooldown, a 3-second duration, a 2-meter radius, and one revolution per second. Hits on the same target are separated by 0.5 seconds per group. At level 20 its 5-second cooldown and 6-second duration let successive groups overlap for continuous uptime. The initial cap is level 50.
 - Progression uses configurable milestones with linear interpolation between them. Blade count rounds down to a whole blade. Stats hold at the final milestone, and the level caps and stat limits are editable prototype settings.
 
 ### Experimental WP-08 milestones
@@ -50,10 +50,12 @@ The Slash multipliers use the original bases of 7 damage, 1.24 m outer radius, a
 
 The repository's experimental Aether requirement multiplier is 1.0. Lower it in the run's Level Curve for accelerated playtesting.
 
-## Approved progression direction
+## Experimental global Resonances
 
-- Resonances will come from rare collectible enemy drops. They are global build modifiers that affect every compatible skill and take the place of a separate global passive system for the MVP.
-- Power, Expansion, Haste, and Echo remain available in code for the future migration. Perceptible Power Growth governs skill upgrades and future global Resonances.
+- Skeletons have a 1% chance to drop a violet Resonance crystal. Collecting it offers up to three choices. The run holds up to three Resonances, each capped at level 10. Character level-ups continue to grant skills and skill levels.
+- **Power** empowers every third original activation of each skill. Its damage multiplier grows from ×1.5 to ×2.4. **Expansion** adds 15% per level to Slash dimensions and Orbiting Blade radius. Expanded blades sweep a rotating radial strip toward the outer edge with their original sword size. **Haste** adds 15% activation frequency per level.
+- **Echo** provides a 20% to 65% chance to repeat an activation after 0.12 seconds, with a five-percentage-point increase per level. The repeat inherits the original stats and Power bonus and leaves the normal cooldown and Power counter alone.
+- Orbiting Blade groups can overlap through Haste, duration, or Echo. Each group has its own hit interval tracking. The provisional technical ceiling is 24 simultaneous groups per runtime.
 
 ## Art direction
 
