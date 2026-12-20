@@ -1,12 +1,15 @@
 class_name SkillDefinition
 extends Resource
 
-enum Stat { DAMAGE, COOLDOWN, SIZE, BLADE_COUNT, DURATION, ORBIT_RADIUS, ROTATION_SPEED, HIT_INTERVAL, TRAVEL_RANGE }
+enum Stat {
+	DAMAGE, COOLDOWN, SIZE, BLADE_COUNT, DURATION, ORBIT_RADIUS, ROTATION_SPEED, HIT_INTERVAL, TRAVEL_RANGE,
+	PROJECTILE_COUNT, OUTBOUND_RANGE, OUTBOUND_SPEED, RETURN_SPEED, SPREAD, LIFETIME,
+}
 enum CooldownPolicy { ON_ACTIVATION, ON_COMPLETION }
 
 const STAT_LABELS := ["Damage", "Cooldown", "Area size", "Blades", "Duration", "Radius", "Rotation", "Hit interval",
-	"Travel range"]
-const STAT_UNITS := ["", " s", "×", "", " s", " m", " rev/s", " s", "×"]
+	"Travel range", "Projectiles", "Outbound range", "Outbound speed", "Return speed", "Fan spread", "Lifetime limit"]
+const STAT_UNITS := ["", " s", "×", "", " s", " m", " rev/s", " s", "×", "", " m", " m/s", " m/s", "°", " s"]
 
 @export var title: String
 @export var icon_glyph: String = "◆"
@@ -49,7 +52,7 @@ func stat_at_level(stat: Stat, level: int) -> float:
 			value += points[index].y
 			break
 	value = clampf(value, minimum_stats.get(stat, -INF), maximum_stats.get(stat, INF))
-	return floorf(value + 0.00001) if stat == Stat.BLADE_COUNT else value
+	return floorf(value + 0.00001) if stat in [Stat.BLADE_COUNT, Stat.PROJECTILE_COUNT] else value
 
 
 func describe_transition(current: int, next: int) -> String:
@@ -58,6 +61,9 @@ func describe_transition(current: int, next: int) -> String:
 	available_stats.append_array(additional_stats)
 	for stat in available_stats:
 		var after := stat_at_level(stat, next)
+		if current == 0 and (stat in [Stat.SPREAD, Stat.LIFETIME]
+				or (stat == Stat.SIZE and is_equal_approx(after, 1.0))):
+			continue
 		var value := _display_stat(stat, after)
 		if current > 0:
 			var before := stat_at_level(stat, current)

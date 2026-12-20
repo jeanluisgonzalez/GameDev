@@ -57,7 +57,7 @@ func describe(kind: int, level: int) -> String:
 		Kind.POWER:
 			return "%.2f× damage every %d original activations per skill" % [power_multiplier(level), power_interval]
 		Kind.EXPANSION:
-			return "+%d%% wave size and range or orbit radius" % roundi((expansion_multiplier(level) - 1.0) * 100.0)
+			return "+%d%% attack size and range or orbit radius" % roundi((expansion_multiplier(level) - 1.0) * 100.0)
 		Kind.HASTE:
 			return "+%d%% activation frequency" % roundi((haste_multiplier(level) - 1.0) * 100.0)
 	return "%.2f%% chance to repeat with full damage" % (echo_chance(level) * 100.0)

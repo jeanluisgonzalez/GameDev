@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://presentation/attacks/reaping_axe_visual.gd" id="1_visual"]
+
+[sub_resource type="StandardMaterial3D" id="Haft"]
+albedo_color = Color(0.38, 0.21, 0.13, 1)
+
+[sub_resource type="BoxMesh" id="Handle"]
+material = SubResource("Haft")
+size = Vector3(0.11, 0.12, 0.89)
+
+[sub_resource type="StandardMaterial3D" id="ForgedEdge"]
+shading_mode = 0
+cull_mode = 2
+vertex_color_use_as_albedo = true
+
+[sub_resource type="StandardMaterial3D" id="CuttingTrail"]
+shading_mode = 0
+cull_mode = 2
+transparency = 1
+albedo_color = Color(0.69, 0.82, 0.9, 1)
+vertex_color_use_as_albedo = true
+
+[node name="ReapingAxeVisual" type="Node3D"]
+script = ExtResource("1_visual")
+
+[node name="Haft" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0, -0.13)
+mesh = SubResource("Handle")
+cast_shadow = 0
+
+[node name="Blade" type="MeshInstance3D" parent="."]
+material_override = SubResource("ForgedEdge")
+cast_shadow = 0
+
+[node name="Trail" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.035, 0)
+material_override = SubResource("CuttingTrail")
+cast_shadow = 0

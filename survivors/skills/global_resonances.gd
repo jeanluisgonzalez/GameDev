@@ -27,7 +27,8 @@ func empowers(activation: int) -> bool:
 
 func apply(stats: Dictionary[SkillDefinition.Stat, float], activation: int) -> void:
 	var expansion := rules.expansion_multiplier(level_of(GlobalResonanceRules.Kind.EXPANSION))
-	for stat in [SkillDefinition.Stat.SIZE, SkillDefinition.Stat.TRAVEL_RANGE, SkillDefinition.Stat.ORBIT_RADIUS]:
+	for stat in [SkillDefinition.Stat.SIZE, SkillDefinition.Stat.TRAVEL_RANGE,
+			SkillDefinition.Stat.OUTBOUND_RANGE, SkillDefinition.Stat.ORBIT_RADIUS]:
 		if stats.has(stat):
 			stats[stat] *= expansion
 	stats[SkillDefinition.Stat.COOLDOWN] /= rules.haste_multiplier(level_of(GlobalResonanceRules.Kind.HASTE))

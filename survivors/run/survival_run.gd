@@ -92,8 +92,9 @@ func _physics_process(delta: float) -> void:
 		return
 	_player.update_slash_hold(_attacks)
 	for skill in _skills:
-		if skill.automatic and skill.level > 0:
-			skill.activate(_attacks, _player.global_position, Vector3.ZERO)
+		if skill.automatic and skill.can_activate():
+			var direction := _nearest_enemy_direction(_player.global_position) if skill.requires_aim else Vector3.ZERO
+			skill.activate(_attacks, _player.global_position, direction)
 	_update_spawning(delta)
 	survival_time += delta
 	_update_dash()
@@ -114,6 +115,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			_update_dash()
 	elif _running and event is InputEventMouseButton and event.is_action_pressed(&"sword_attack"):
 		_player.start_slash_hold(_attacks, event.position)
+
+
+func _nearest_enemy_direction(origin: Vector3) -> Vector3:
+	var closest := INF
+	var direction := Vector3.ZERO
+	for child in _enemies.get_children():
+		var enemy := child as SkeletonMinion
+		if enemy == null or enemy.is_queued_for_deletion() or enemy.health_component.is_dead():
+			continue
+		var offset := (enemy.global_position - origin).slide(Vector3.UP)
+		var distance := offset.length_squared()
+		if distance < closest and not offset.is_zero_approx():
+			direction = offset
+			closest = distance
+	return direction.normalized()
 
 
 func request_restart() -> void:

@@ -56,6 +56,8 @@ func _initialize() -> void:
 		_test_global_resonances,
 		_test_global_resonance_rewards,
 		_test_maximum_resonance_build,
+		_test_reaping_axes_travel,
+		_test_reaping_axes_activation,
 		_test_build_overview,
 		_test_resonance_limits,
 		_test_independent_skill_runtimes,
@@ -1338,13 +1340,13 @@ func _test_leveling_hud_and_reset() -> bool:
 		"max-level HUD and level-up feedback work while rewards remain pending")
 	var time := run.survival_time
 	await _settle_overlaps()
-	_expect(paused and run.survival_time == time and run._reward_choices.size() == 2,
-		"pending rewards pause the run and show the two eligible skills")
+	_expect(paused and run.survival_time == time and run._reward_choices.size() == 3,
+		"pending rewards pause the run and show all three eligible skills")
 	var first_choices := run._reward_choices
 	var acquire_index := first_choices.find(orbit)
 	_expect(first_choices.count(orbit) == 1 and first_choices.count(player.slash_skill) == 1,
 		"each skill is offered once")
-	if acquire_index < 0 or first_choices.size() != 2:
+	if acquire_index < 0 or first_choices.size() != 3:
 		return false
 	_expect(run._reward_buttons[acquire_index].text.contains("Acquire Orbiting Blade")
 		and run._reward_buttons[acquire_index].text.contains("Cooldown after active phase")
@@ -1697,6 +1699,131 @@ func _test_maximum_resonance_build() -> bool:
 	await _settle_overlaps()
 	_expect(not is_instance_valid(attacks) and run.global_resonances.acquired_count() == 0,
 		"restart clears the max-level build and old attack ownership")
+	return true
+
+
+func _test_reaping_axes_travel() -> bool:
+	var player := PLAYER_SCENE.instantiate() as PlayerController
+	_fixture.add_child(player)
+	player.set_physics_process(false)
+	var skill := player.get_node("ReapingAxes") as SkillRuntime
+	skill.level = 1
+	var first := _add_health(100.0)
+	var second := _add_health(100.0)
+	_add_hurtbox(first, Vector3.BACK * 1.25, ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(second, Vector3.BACK * 3.0, ENEMY_HURTBOX_LAYER)
+	var axe := skill.activate(_fixture, player.global_position, Vector3.BACK) as ReapingAxe
+	if axe == null:
+		return false
+	var hits: Array[ReapingAxe.Phase] = []
+	axe.hitbox.damage_applied.connect(func(_target: HurtboxComponent, _amount: float) -> void:
+		hits.append(axe.phase))
+	await create_timer(0.37).timeout
+	_expect(first.current_health == 70.0 and second.current_health == 70.0
+		and axe.phase == ReapingAxe.Phase.OUTBOUND,
+		"one axe pierces both enemies and hits each only once outbound")
+	await create_timer(0.25).timeout
+	_expect(first.current_health == 40.0 and second.current_health == 40.0
+		and hits == [ReapingAxe.Phase.OUTBOUND, ReapingAxe.Phase.OUTBOUND,
+			ReapingAxe.Phase.RETURNING, ReapingAxe.Phase.RETURNING],
+		"the returning axe hits both targets once again and emits one valid event per hit")
+	player.global_position = Vector3.RIGHT * 4.0
+	await create_timer(0.10).timeout
+	_expect(is_instance_valid(axe) and axe.global_position.x > 0.5
+		and not skill.attack_cooldown.is_stopped(), "the returning axe follows the moved player")
+	await create_timer(0.45).timeout
+	_expect(not is_instance_valid(axe), "the axe despawns when it catches the player")
+	var tuning := skill.definition.duplicate() as ReapingAxesDefinition
+	tuning.lifetime_limit = 0.15
+	skill.definition = tuning
+	skill.attack_cooldown.stop()
+	var limited := skill.activate(_fixture, player.global_position, Vector3.BACK) as ReapingAxe
+	await create_timer(0.22).timeout
+	_expect(not is_instance_valid(limited), "the lifetime guard expires an uncaught axe")
+	return true
+
+
+func _test_reaping_axes_activation() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.spawn_interval = 30.0
+	run.enemy_archetypes = [EnemyArchetype.new(SurvivalRun.SKELETON)]
+	_fixture.add_child(run)
+	var player := run.get_node("World/Player") as PlayerController
+	var skill := player.get_node("ReapingAxes") as SkillRuntime
+	var orbit := player.get_node("OrbitingBlade") as SkillRuntime
+	var attacks := run.get_node("World/Attacks") as Node3D
+	run._on_aether_absorbed(9)
+	await _settle_overlaps()
+	var index := run._reward_choices.find(skill)
+	_expect(index >= 0 and run._reward_buttons[index].text.contains("Outbound range"),
+		"Reaping Axes is offered through character level-up with its resolved capabilities")
+	if index < 0:
+		return false
+	run._reward_buttons[index].pressed.emit()
+	await _settle_overlaps()
+	_expect(skill.level == 1 and skill.can_activate() and skill.original_activations == 0,
+		"the acquired automatic skill waits without spending cooldown when no target exists")
+	skill.level = 50
+	orbit.level = 1
+	var actual := skill.resolved_stats()
+	_expect(actual[SkillDefinition.Stat.DAMAGE] == 520.0 and actual[SkillDefinition.Stat.PROJECTILE_COUNT] == 6.0
+		and actual[SkillDefinition.Stat.OUTBOUND_RANGE] == 16.25 and actual[SkillDefinition.Stat.OUTBOUND_SPEED] == 22.25
+		and actual[SkillDefinition.Stat.RETURN_SPEED] == 24.25 and actual[SkillDefinition.Stat.COOLDOWN] == 2.5,
+		"level 50 resolves the approved flat bonuses and axe milestones")
+	for kind in range(run.resonance_rules.catalog().size()):
+		for upgrade in range(100):
+			run.global_resonances.select(kind)
+	skill.original_activations = 2
+	run._spawn_enemy()
+	run._spawn_enemy()
+	var enemies := run.get_node("World/Enemies")
+	var far := enemies.get_child(0) as SkeletonMinion
+	var near := enemies.get_child(1) as SkeletonMinion
+	far.set_physics_process(false)
+	near.set_physics_process(false)
+	far.health_component.current_health = 100000.0
+	near.health_component.current_health = 100000.0
+	far.global_position = Vector3.RIGHT * 7.0
+	near.global_position = Vector3.BACK * 4.0
+	player.slash_skill.activate(attacks, player.global_position, Vector3.LEFT)
+	await _settle_overlaps()
+	var axes := attacks.get_children().filter(func(node: Node) -> bool: return node is ReapingAxe)
+	_expect(axes.size() == 6 and axes[0].heading.dot(Vector3.BACK) > 0.9
+		and axes[-1].heading.dot(Vector3.BACK) > 0.9 and not axes[0].heading.is_equal_approx(axes[-1].heading)
+		and is_equal_approx(axes[0].hitbox.damage, 520.0 * 11.4)
+		and is_equal_approx(axes[0].size_factor, 11.15)
+		and is_equal_approx(skill.attack_cooldown.wait_time, 2.5 / 11.1),
+		"the nearest target centers an empowered fan with Expansion and Haste applied")
+	if axes.size() != 6:
+		return false
+	var original_heading: Vector3 = axes[0].heading
+	near.global_position = Vector3.FORWARD * 10.0
+	paused = true
+	var position_before: Vector3 = axes[0].global_position
+	await create_timer(0.18).timeout
+	_expect(axes[0].global_position == position_before and skill.original_activations == 3,
+		"pause stops axe movement and pending activations")
+	paused = false
+	await create_timer(0.14).timeout
+	var echoes := attacks.get_children().filter(func(node: Node) -> bool:
+		return node is ReapingAxe and node.get_meta(&"echoed", false))
+	_expect(echoes.size() == 6 and echoes[0].heading.is_equal_approx(original_heading)
+		and is_equal_approx(echoes[0].hitbox.damage, axes[0].hitbox.damage) and skill.original_activations == 3,
+		"Echo repeats the complete fan and captured heading without changing Power count")
+	await create_timer(0.18).timeout
+	_expect(skill.original_activations > 3 and is_instance_valid(axes[0])
+		and player.slash_skill.original_activations == 1 and orbit.original_activations == 1,
+		"all three skills operate independently and axes relaunch before old axes return")
+	var health := player.get_node("HealthComponent") as HealthComponent
+	health.take_damage(health.max_health)
+	await _settle_overlaps()
+	_expect(attacks.get_child_count() == 0 and skill._echo_timers.is_empty(),
+		"death clears every axe and cancels pending Echo repeats")
+	run.request_restart()
+	await _settle_overlaps()
+	var fresh := run.get_node("World/Player/ReapingAxes") as SkillRuntime
+	_expect(fresh.level == 0 and fresh.original_activations == 0 and not is_instance_valid(attacks),
+		"restart clears axe acquisition, activations and attack ownership")
 	return true
 
 

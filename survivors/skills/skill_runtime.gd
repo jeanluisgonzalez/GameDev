@@ -25,6 +25,10 @@ func is_original_active() -> bool:
 	return _original_active
 
 
+func can_activate() -> bool:
+	return level > 0 and not _original_active and attack_cooldown.is_stopped()
+
+
 func resolved_stats(activation: int = 0) -> Dictionary[SkillDefinition.Stat, float]:
 	var stats: Dictionary[SkillDefinition.Stat, float] = {}
 	stats[SkillDefinition.Stat.DAMAGE] = definition.stat_at_level(SkillDefinition.Stat.DAMAGE, level)
@@ -40,7 +44,7 @@ func resolved_stats(activation: int = 0) -> Dictionary[SkillDefinition.Stat, flo
 
 
 func activate(attack_parent: Node3D, world_origin: Vector3, world_direction: Vector3) -> Node3D:
-	if level == 0 or _original_active or not attack_cooldown.is_stopped():
+	if not can_activate():
 		return null
 	if not is_instance_valid(executor) or not is_instance_valid(attack_parent):
 		return null

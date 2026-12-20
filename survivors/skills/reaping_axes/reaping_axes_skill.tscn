@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://skills/skill_runtime.gd" id="1_runtime"]
+[ext_resource type="Script" path="res://skills/reaping_axes/reaping_axes_definition.gd" id="2_definition"]
+[ext_resource type="Script" path="res://skills/reaping_axes/reaping_axes_executor.gd" id="3_executor"]
+
+[sub_resource type="Resource" id="Definition"]
+script = ExtResource("2_definition")
+title = "Reaping Axes"
+icon_glyph = "⚒"
+damage = 30.0
+cooldown = 2.5
+additional_stats = Array[int]([9, 10, 11, 12, 6, 13, 14, 2])
+maximum_level = 50
+flat_bonus_per_level = Dictionary[int, float]({0: 10.0, 10: 0.25, 11: 0.25, 12: 0.25})
+milestones = Dictionary[int, PackedVector2Array]({9: PackedVector2Array(10, 1, 20, 2, 30, 3, 50, 5)})
+maximum_stats = Dictionary[int, float]({9: 16.0})
+
+[node name="ReapingAxes" type="Node" node_paths=PackedStringArray("executor")]
+script = ExtResource("1_runtime")
+definition = SubResource("Definition")
+executor = NodePath("Executor")
+automatic = true
+starting_level = 0
+
+[node name="Executor" type="Node" parent="."]
+script = ExtResource("3_executor")
+
+[node name="AttackCooldown" type="Timer" parent="."]
+one_shot = true

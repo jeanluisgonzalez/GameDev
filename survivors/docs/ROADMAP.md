@@ -20,6 +20,7 @@ Scope follows the [game design](GAME_DESIGN.md). Follow the technical developmen
 
 ## Proposed sequence after WP-09
 
+- **WP-10 · Reaping Axes.** Replace the Aether Spear concept with automatic returning axes and validate the third equipped skill, Resonance interactions, and high-level projectile load. Pending playtesting and integration.
 - **Game feel and validation.** Playtest skill combinations, distinct builds, readability, and power growth. Keep difficulty independent of build strength and tune commercial balance after gameplay validation.
 
 ## Technical debt

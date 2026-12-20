@@ -2,6 +2,8 @@
 class_name HitboxComponent
 extends Area3D
 
+signal damage_applied(target: HurtboxComponent, amount: float)
+
 @export var damage: float = 5.0
 @export var hit_once_per_target: bool = false
 @export var damage_on_entry: bool = true
@@ -30,6 +32,7 @@ func try_damage(area: Area3D) -> bool:
 		_hit_targets[target_id] = true
 
 	hurtbox.receive_damage(damage)
+	damage_applied.emit(hurtbox, damage)
 	return true
 
 
