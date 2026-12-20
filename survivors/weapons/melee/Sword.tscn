@@ -9,9 +9,9 @@ script = ExtResource("3_definition")
 title = "Slash"
 icon_glyph = "╱"
 damage = 14.0
-additional_stats = Array[int]([2])
+additional_stats = Array[int]([2, 8])
 maximum_level = 50
-flat_bonus_per_level = Dictionary[int, float]({0: 5.0})
+flat_bonus_per_level = Dictionary[int, float]({0: 5.0, 2: 0.02, 8: 0.03})
 activation_rate_per_level = 0.015
 
 [node name="Sword" type="Node" unique_id=2047701609 node_paths=PackedStringArray("executor")]

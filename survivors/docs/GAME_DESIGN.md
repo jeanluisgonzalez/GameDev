@@ -25,8 +25,8 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 
 ## Current skills and Aether progression
 
-- **Slash** starts equipped at level 1 with 14 damage, 0.75 activations per second, and a 1.24-meter outer radius. Each level adds 5 damage and 0.015 activations per second. The directional sweep grows through Expansion.
-- Slash travels at 8 meters per second, up to 1.44 meters. The damage window lasts 0.18 seconds, and the visual fades over 0.18 seconds within a 0.27-second lifetime. The lingering visual stays at its final position after damage ends.
+- **Slash** starts equipped at level 1 with 14 damage, 0.75 activations per second, a 1.24-meter outer radius, and a 1.44-meter travel range. Each level adds 5 damage, 0.015 activations per second, 2% of the original linear attack dimensions, and 3% of the original travel range. At level 50, size is ×1.98 and travel range is ×2.47 before Expansion.
+- Slash travels at 8 meters per second. The base damage window lasts 0.18 seconds, and the visual fades over 0.18 seconds within a 0.27-second lifetime. Range increases extend the damage and presentation timelines while preserving speed. The visual remains visible during damaging travel and lingers at the endpoint.
 - Slash uses a muted golden-white crescent with a bright cutting rim, sharply tapered tips, moving ribbons, and drifting flecks. The shader exposes color, opacity, rim, trail, and fleck strength.
 - WP-05.1 added Dodge. Left Shift dodges in the current WASD direction, or toward the mouse while stationary. Facing stays mouse-controlled. Dodge respects collision and grants neither damage nor invulnerability. Provisional tuning is one charge, 3 meters over 0.15 seconds, and a 2-second cooldown.
 - WP-05.2 adds Aether absorption. A defeated skeleton releases one orb worth one Aether. Orbs wait at the death location and follow once the player comes within 2 meters. Provisional attraction speed is 8 meters per second, with absorption within 0.3 meters. Aether and uncollected orbs reset on restart.
@@ -37,7 +37,7 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 
 ### Experimental WP-09 skill progression
 
-These values show the skills before Resonances. Slash area and Orbiting Blade radius, duration, and cooldown are fixed across levels.
+These values show the skills before Resonances. Orbiting Blade radius, duration, and cooldown are fixed across levels.
 
 | Skill level | Slash damage | Slash activations/s | Slash cooldown | Orbiting Blade damage | Blades | Orbit rev/s |
 |---|---|---|---|---|---|---|
@@ -53,7 +53,7 @@ The repository's experimental Aether requirement multiplier is 1.0. Lower it in 
 ## Experimental global Resonances
 
 - Skeleton Minions have a 1% chance to drop a violet Resonance crystal. Mages have a temporary 100% chance to accelerate playtesting. Both still drop one Aether. Collecting a crystal offers up to three choices. The run holds up to three Resonances, each capped at level 10. Character level-ups continue to grant skills and skill levels.
-- **Power** empowers every third original activation of each skill. Its damage multiplier grows from ×1.5 to ×2.4. **Expansion** adds 15% per level to Slash dimensions and Orbiting Blade radius. Expanded blades sweep a rotating radial strip toward the outer edge with their original sword size. **Haste** adds 15% activation frequency per level.
+- **Power** empowers every third original activation of each skill. Its damage multiplier grows from ×1.5 to ×2.4. **Expansion** multiplies Slash dimensions and travel range or Orbiting Blade radius after skill levels resolve. Its bonus starts at +25%, then gains 10 percentage points per level, reaching +115% at level 10. Expanded blades sweep a rotating radial strip toward the outer edge with their original sword size. **Haste** adds 15% activation frequency per level.
 - **Echo** provides a 20% to 65% chance to repeat an activation after 0.12 seconds, with a five-percentage-point increase per level. The repeat inherits the original stats and Power bonus and leaves the normal cooldown and Power counter alone.
 - Echo can overlap the original Orbiting Blade group and each group tracks hits independently. The original group alone controls when the next normal activation becomes available. The provisional technical ceiling is 24 simultaneous groups per runtime.
 

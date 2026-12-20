@@ -1,11 +1,12 @@
 class_name SkillDefinition
 extends Resource
 
-enum Stat { DAMAGE, COOLDOWN, SIZE, BLADE_COUNT, DURATION, ORBIT_RADIUS, ROTATION_SPEED, HIT_INTERVAL }
+enum Stat { DAMAGE, COOLDOWN, SIZE, BLADE_COUNT, DURATION, ORBIT_RADIUS, ROTATION_SPEED, HIT_INTERVAL, TRAVEL_RANGE }
 enum CooldownPolicy { ON_ACTIVATION, ON_COMPLETION }
 
-const STAT_LABELS := ["Damage", "Cooldown", "Area size", "Blades", "Duration", "Radius", "Rotation", "Hit interval"]
-const STAT_UNITS := ["", " s", "×", "", " s", " m", " rev/s", " s"]
+const STAT_LABELS := ["Damage", "Cooldown", "Area size", "Blades", "Duration", "Radius", "Rotation", "Hit interval",
+	"Travel range"]
+const STAT_UNITS := ["", " s", "×", "", " s", " m", " rev/s", " s", "×"]
 
 @export var title: String
 @export var icon_glyph: String = "◆"
@@ -32,7 +33,7 @@ func base_stat(stat: Stat) -> float:
 	match stat:
 		Stat.DAMAGE: return damage
 		Stat.COOLDOWN: return cooldown
-		Stat.SIZE: return 1.0
+		Stat.SIZE, Stat.TRAVEL_RANGE: return 1.0
 	return 0.0
 
 

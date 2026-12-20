@@ -1387,10 +1387,11 @@ func _test_skill_progression() -> bool:
 	var orbit_definition := orbit.definition
 	_expect(is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 1), 14.0)
 		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 3), 24.0)
-		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.SIZE, 50), 1.0)
+		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.SIZE, 50), 1.98)
+		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.TRAVEL_RANGE, 50), 2.47)
 		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 30), 1.0 / 1.185)
 		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 100), 259.0),
-		"Slash adds flat damage and activation rate, keeps its area fixed, and caps at level 50")
+		"Slash adds flat damage, activation rate, size, and travel range and caps at level 50")
 	_expect(orbit_definition.stat_at_level(SkillDefinition.Stat.BLADE_COUNT, 4) == 1.0
 		and orbit_definition.stat_at_level(SkillDefinition.Stat.BLADE_COUNT, 5) == 2.0
 		and orbit_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 50) == 5.0
@@ -1407,13 +1408,17 @@ func _test_skill_progression() -> bool:
 			orbit_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, next_level - 1))
 		gains_are_flat = gains_are_flat and slash_gain == 5.0 and orbit_gain == 4.0
 	_expect(gains_are_flat, "both skills gain the same flat amount every level")
+	var preview := slash_definition.describe_transition(4, 5)
+	_expect(preview.contains("Area size") and preview.contains("Travel range"),
+		"Slash level-up previews include area and travel scaling")
 	_expect(orbit.activate(_fixture, player.global_position, Vector3.ZERO) == null,
 		"an unacquired runtime refuses even an explicit activation")
 	slash.level = 5
 	var wave := slash.activate(_fixture, player.global_position, Vector3.FORWARD) as SlashAttack
 	var base_wave := SLASH_SCENE.instantiate() as SlashAttack
 	_expect(wave != null and is_equal_approx(wave.damage, 34.0)
-		and is_equal_approx(wave.outer_radius, base_wave.outer_radius)
+		and is_equal_approx(wave.outer_radius, base_wave.outer_radius * 1.08)
+		and is_equal_approx(wave.max_travel_distance, base_wave.max_travel_distance * 1.12)
 		and is_equal_approx(slash.attack_cooldown.wait_time, 1.0 / 0.81)
 		and orbit.level == 0 and orbit.attack_cooldown.is_stopped(),
 		"Slash passes level stats to combat without changing the other runtime")
@@ -1426,27 +1431,50 @@ func _test_advanced_slash() -> bool:
 	_fixture.add_child(slash)
 	slash.level = 50
 	var build := GlobalResonances.new(GlobalResonanceRules.new())
+	var expansion_matches := build.rules.expansion_multiplier(0) == 1.0
 	for level in range(10):
 		build.select(GlobalResonanceRules.Kind.EXPANSION)
+		expansion_matches = expansion_matches and is_equal_approx(
+			build.rules.expansion_multiplier(level + 1), 1.25 + level * 0.10)
+	_expect(expansion_matches, "Expansion uses the approved bonus at every Resonance level")
 	slash.global_resonances = build
 	var center := _add_health(500.0)
+	var distant := _add_health(500.0)
 	var left := _add_health(20.0)
 	var right := _add_health(20.0)
 	var behind := _add_health(20.0)
-	_add_hurtbox(center, Vector3(0, 0, 2.7), ENEMY_HURTBOX_LAYER)
-	_add_hurtbox(left, Vector3(-1.1, 0, 2.7), ENEMY_HURTBOX_LAYER)
-	_add_hurtbox(right, Vector3(1.1, 0, 2.7), ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(center, Vector3(0, 0, 3.8), ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(left, Vector3(-1.1, 0, 3.8), ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(right, Vector3(1.1, 0, 3.8), ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(distant, Vector3(0, 0, 12.6), ENEMY_HURTBOX_LAYER)
 	_add_hurtbox(behind, Vector3(0, 0, -5.0), ENEMY_HURTBOX_LAYER)
 	var wave := slash.activate(_fixture, Vector3.ZERO, Vector3.BACK) as SlashAttack
-	_expect(wave != null and is_equal_approx(wave.outer_radius, 3.1)
+	var expected_range := 1.44 * 2.47 * 2.15
+	_expect(wave != null and is_equal_approx(wave.outer_radius, 1.24 * 1.98 * 2.15)
+		and is_equal_approx(wave.max_travel_distance, expected_range)
 		and is_equal_approx(slash.attack_cooldown.wait_time, 1.0 / 1.485)
 		and slash.activate(_fixture, Vector3.ZERO, Vector3.BACK) == null,
-		"Expansion scales Slash's fixed geometry while flat rate gains set its cooldown")
+		"Expansion multiplies level-adjusted geometry and travel without changing cooldown")
+	if wave == null:
+		return false
+	var mesh := wave.get_node("Visuals/SlashMesh") as MeshInstance3D
+	var material := mesh.material_override as ShaderMaterial
+	var late_hit_opacity: Array[float] = []
+	var endpoint: Array[Vector3] = []
+	distant.health_changed.connect(func(_hp: float, _max_hp: float) -> void:
+		late_hit_opacity.append(material.get_shader_parameter("opacity")))
+	wave.tree_exiting.connect(func() -> void: endpoint.append(wave.global_position))
+	_expect(is_equal_approx((mesh.mesh as PlaneMesh).size.x, wave.outer_radius * 2.0)
+		and is_equal_approx(material.get_shader_parameter("outer_radius"), wave.outer_radius),
+		"scaled visual dimensions match the functional crescent")
 	await _settle_overlaps()
 	_expect(center.current_health == 241.0 and left.is_dead() and right.is_dead()
 		and behind.current_health == 20.0,
 		"expanded level-50 Slash deals 259 damage across the horde and leaves enemies behind untouched")
-	await create_timer(0.70).timeout
+	await create_timer(1.15).timeout
+	_expect(distant.current_health == 241.0 and late_hit_opacity.size() == 1 and late_hit_opacity[0] > 0.0
+		and endpoint.size() == 1 and endpoint[0].is_equal_approx(Vector3.BACK * expected_range),
+		"the enlarged wave reaches its full travel cap and remains visible on its late hit")
 	_expect(slash.activate(_fixture, Vector3.ZERO, Vector3.BACK) != null,
 		"level-50 Slash can activate again after its shorter cooldown")
 	return true
@@ -1523,10 +1551,11 @@ func _test_global_resonances() -> bool:
 	_add_hurtbox(opposite_target, player.global_position + Vector3.RIGHT, ENEMY_HURTBOX_LAYER)
 	var orbit_group := orbit.activate(attacks, player.global_position, Vector3.ZERO) as OrbitingBladeGroup
 	_expect(wave != null and wave.damage == 28.5 and wave.get_meta(&"empowered")
-		and is_equal_approx(wave.outer_radius, 1.24 * 1.15) and slash.original_activations == 3,
-		"Power multiplies the flat level-2 damage and Expansion scales the fixed Slash area")
+		and is_equal_approx(wave.outer_radius, 1.24 * 1.02 * 1.25)
+		and is_equal_approx(wave.max_travel_distance, 1.44 * 1.03 * 1.25) and slash.original_activations == 3,
+		"Power multiplies the flat damage and Expansion multiplies the level-adjusted Slash area and range")
 	_expect(orbit_group != null and orbit.original_activations == 1 and orbit_group._damage == 15.0
-		and is_equal_approx(orbit_group._radius, 2.3),
+		and is_equal_approx(orbit_group._radius, 2.5),
 		"newly acquired Orbiting Blade inherits Expansion and keeps its own Power counter")
 	await _settle_overlaps()
 	_expect(near_target.current_health == 85.0 and opposite_target.current_health == 100.0,
@@ -1539,7 +1568,8 @@ func _test_global_resonances() -> bool:
 		if attack.get_meta(&"echoed", false):
 			echo_count += 1
 			if attack is SlashAttack and attack.damage == 28.5:
-				empowered_echo = attack.global_basis.z.is_equal_approx(Vector3.FORWARD)
+				empowered_echo = attack.global_basis.z.is_equal_approx(Vector3.FORWARD) \
+					and is_equal_approx(attack.max_travel_distance, wave.max_travel_distance)
 			if attack is OrbitingBladeGroup:
 				echoed_group = attack
 	_expect(echo_count == 4 and empowered_echo and echoed_group != null and echoed_group != orbit_group
@@ -1603,8 +1633,9 @@ func _test_build_overview() -> bool:
 	var skill_labels := PackedStringArray()
 	for node in overview._sections[1].find_children("*", "Label", true, false):
 		skill_labels.append((node as Label).text)
-	_expect("1.16 s  (1.33 s before Resonances)" in skill_labels and "1.24 m" in skill_labels,
-		"the skill tab shows the effective cooldown and resolved Slash geometry")
+	_expect("1.16 s  (1.33 s before Resonances)" in skill_labels and "1.24 m" in skill_labels
+		and "1.44 m" in skill_labels,
+		"the skill tab shows the effective cooldown and resolved Slash geometry and travel")
 	overview._input(tab)
 	_expect(not paused and not overview.visible, "Tab closes the overview and resumes the run")
 	overview._input(tab)

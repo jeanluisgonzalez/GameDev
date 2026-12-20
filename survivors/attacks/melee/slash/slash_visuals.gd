@@ -1,5 +1,7 @@
 extends Node3D
 
+@export var surface_height: float = 0.72
+
 @onready var slash_mesh: MeshInstance3D = $SlashMesh
 
 
@@ -15,7 +17,7 @@ func _ready() -> void:
 	var mesh := slash_mesh.mesh.duplicate() as PlaneMesh
 	mesh.size = Vector2.ONE * slash.outer_radius * 2.0
 	slash_mesh.mesh = mesh
-	slash_mesh.position.y = slash.hit_height * 0.5
+	slash_mesh.position.y = clampf(surface_height, 0.0, slash.hit_height)
 	material.set_shader_parameter("arc_degrees", slash.arc_degrees)
 	material.set_shader_parameter("arc_segments", float(SlashAttack.ARC_SEGMENTS))
 	material.set_shader_parameter("inner_radius", slash.inner_radius)
