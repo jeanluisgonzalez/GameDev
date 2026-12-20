@@ -1,0 +1,57 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://attacks/ranged/enemy_fireball.gd" id="1_fireball"]
+[ext_resource type="PackedScene" path="res://components/hitbox/HitboxComponent.tscn" id="2_hitbox"]
+
+[sub_resource type="SphereShape3D" id="Collision"]
+radius = 0.21
+
+[sub_resource type="StandardMaterial3D" id="Ember"]
+shading_mode = 0
+albedo_color = Color(1, 0.39, 0.12, 1)
+emission_enabled = true
+emission = Color(1, 0.19, 0.035, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="SphereMesh" id="Core"]
+material = SubResource("Ember")
+radius = 0.21
+height = 0.42
+radial_segments = 10
+rings = 5
+
+[sub_resource type="StandardMaterial3D" id="Wake"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(1, 0.26, 0.08, 0.26)
+
+[sub_resource type="CylinderMesh" id="Trail"]
+material = SubResource("Wake")
+top_radius = 0.13
+bottom_radius = 0.0
+height = 0.87
+radial_segments = 7
+rings = 0
+
+[node name="EnemyFireball" type="Node3D"]
+script = ExtResource("1_fireball")
+
+[node name="HitboxComponent" parent="." instance=ExtResource("2_hitbox")]
+collision_layer = 64
+collision_mask = 8
+damage_on_entry = false
+
+[node name="CollisionShape3D" parent="HitboxComponent" index="0"]
+shape = SubResource("Collision")
+
+[node name="Visuals" type="Node3D" parent="."]
+
+[node name="Core" type="MeshInstance3D" parent="Visuals"]
+cast_shadow = 0
+mesh = SubResource("Core")
+
+[node name="Trail" type="MeshInstance3D" parent="Visuals"]
+position = Vector3(0, 0, -0.51)
+rotation = Vector3(1.5707963, 0, 0)
+cast_shadow = 0
+mesh = SubResource("Trail")

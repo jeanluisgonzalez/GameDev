@@ -15,11 +15,11 @@ The prototype loop is **Move → Fight → Defeat Abyss creatures → Absorb Aet
 - Continuous configurable spawning grows the horde with active run time. Defeated Abyss creatures provide Aether for progression.
 - Play until death or voluntary restart. There is no mandatory time limit. Elapsed time can be recorded for playtesting without changing difficulty.
 
-The run starts directly with the manual sword and one continuously spawning skeleton type. WASD moves relative to the camera at the same speed on diagonals. The player faces the mouse independently of movement, including while idle. Click or hold the left mouse button to Slash toward the cursor. Holding uses the skill cooldown. After reward selection, a fresh click starts a new hold. The player can advance, backpedal, strafe, or move diagonally while aiming and attacking.
+The run starts directly with the manual sword and a weighted mix of Skeleton Minions and Skeleton Mages. WASD moves relative to the camera at the same speed on diagonals. The player faces the mouse independently of movement, including while idle. Click or hold the left mouse button to Slash toward the cursor. Holding uses the skill cooldown. After reward selection, a fresh click starts a new hold. The player can advance, backpedal, strafe, or move diagonally while aiming and attacking.
 
-Skeletons telegraph a committed directional strike for 0.45 seconds, strike for 0.15 seconds, then recover for 0.5 seconds. Physical contact alone deals no damage. The HUD shows health, survival time, and defeated enemies. The player can restart during the run or from the death summary.
+Skeleton Minions telegraph a committed directional strike for 0.45 seconds, strike for 0.15 seconds, then recover for 0.5 seconds. Skeleton Mages have 14 HP and move at 2.8 m/s. They stop within 8 meters, light their staff for a 0.6-second windup, and aim at the player's position at release. The fireball travels in a straight line at 6 m/s, deals 10 damage on one player hit, and expires after 3 seconds. The Mage has 0.5 seconds of recovery and a 2.5-second cooldown from release. Physical contact alone deals no damage.
 
-The provisional rate is one skeleton every two seconds during the first minute. At 1, 2, 3, 5, 7, 10, and 15 active minutes, the rate becomes ×1.5, ×2, ×3, ×5, ×8, ×12, and ×15 respectively. Pause freezes this clock. Skeleton stats and behavior stay constant across stages and builds. The initial safety limit is 150 enemy instances.
+The provisional rate is one enemy every two seconds during the first minute. Spawn weights are 80% Minion and 20% Mage. At 1, 2, 3, 5, 7, 10, and 15 active minutes, the rate becomes ×1.5, ×2, ×3, ×5, ×8, ×12, and ×15 respectively. Pause freezes this clock. Enemy stats and behavior stay constant across stages and builds. The initial safety limit is 150 enemy instances.
 
 The WP-04 playtest passed all functional checks. The project owner found movement, mouse aiming, and manual attacks natural. Skeleton attacks were readable and avoidable, and their timing felt satisfactory. Combat was already enjoyable with the native placeholders. Animation polish can follow in later game-feel work.
 
@@ -52,7 +52,7 @@ The repository's experimental Aether requirement multiplier is 1.0. Lower it in 
 
 ## Experimental global Resonances
 
-- Skeletons have a 1% chance to drop a violet Resonance crystal. Collecting it offers up to three choices. The run holds up to three Resonances, each capped at level 10. Character level-ups continue to grant skills and skill levels.
+- Skeleton Minions have a 1% chance to drop a violet Resonance crystal. Mages have a temporary 100% chance to accelerate playtesting. Both still drop one Aether. Collecting a crystal offers up to three choices. The run holds up to three Resonances, each capped at level 10. Character level-ups continue to grant skills and skill levels.
 - **Power** empowers every third original activation of each skill. Its damage multiplier grows from ×1.5 to ×2.4. **Expansion** adds 15% per level to Slash dimensions and Orbiting Blade radius. Expanded blades sweep a rotating radial strip toward the outer edge with their original sword size. **Haste** adds 15% activation frequency per level.
 - **Echo** provides a 20% to 65% chance to repeat an activation after 0.12 seconds, with a five-percentage-point increase per level. The repeat inherits the original stats and Power bonus and leaves the normal cooldown and Power counter alone.
 - Echo can overlap the original Orbiting Blade group and each group tracks hits independently. The original group alone controls when the next normal activation becomes available. The provisional technical ceiling is 24 simultaneous groups per runtime.

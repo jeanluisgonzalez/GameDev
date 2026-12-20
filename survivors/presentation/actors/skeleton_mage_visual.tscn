@@ -1,0 +1,68 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://presentation/actors/skeleton_visual.tscn" id="1_skeleton"]
+[ext_resource type="Script" path="res://presentation/actors/mage_cast_glow.gd" id="2_glow"]
+
+[sub_resource type="StandardMaterial3D" id="Cloth"]
+albedo_color = Color(0.25, 0.14, 0.36, 1)
+roughness = 0.85
+
+[sub_resource type="CylinderMesh" id="Robe"]
+material = SubResource("Cloth")
+top_radius = 0.28
+bottom_radius = 0.54
+height = 0.99
+radial_segments = 8
+
+[sub_resource type="SphereMesh" id="Hood"]
+material = SubResource("Cloth")
+radius = 0.30
+height = 0.58
+radial_segments = 8
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="Wood"]
+albedo_color = Color(0.45, 0.28, 0.16, 1)
+
+[sub_resource type="CylinderMesh" id="Staff"]
+material = SubResource("Wood")
+top_radius = 0.045
+bottom_radius = 0.05
+height = 1.65
+radial_segments = 6
+
+[sub_resource type="StandardMaterial3D" id="Ember"]
+shading_mode = 0
+albedo_color = Color(1, 0.43, 0.12, 1)
+emission_enabled = true
+emission = Color(1, 0.17, 0.02, 1)
+emission_energy_multiplier = 1.7
+
+[sub_resource type="SphereMesh" id="Flame"]
+material = SubResource("Ember")
+radius = 0.24
+height = 0.48
+radial_segments = 8
+rings = 4
+
+[node name="SkeletonMageVisual" instance=ExtResource("1_skeleton")]
+
+[node name="Robe" type="MeshInstance3D" parent="Model" index="14"]
+position = Vector3(0, 0.57, 0)
+mesh = SubResource("Robe")
+
+[node name="Hood" type="MeshInstance3D" parent="Model" index="15"]
+position = Vector3(0, 1.51, -0.105)
+mesh = SubResource("Hood")
+
+[node name="Staff" type="MeshInstance3D" parent="Model" index="16"]
+position = Vector3(0.56, 0.92, 0.22)
+rotation = Vector3(0, 0, -0.15)
+mesh = SubResource("Staff")
+
+[node name="CastGlow" type="MeshInstance3D" parent="Model" index="17"]
+visible = false
+position = Vector3(0.69, 1.80, 0.22)
+cast_shadow = 0
+mesh = SubResource("Flame")
+script = ExtResource("2_glow")

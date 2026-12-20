@@ -14,16 +14,23 @@ func _ready() -> void:
 
 
 func _on_area_entered(area: Area3D) -> void:
-	if not area is HurtboxComponent:
-		return
+	try_damage(area)
+
+
+func try_damage(area: Area3D) -> bool:
+	var hurtbox := area as HurtboxComponent
+	if hurtbox == null or not is_instance_valid(hurtbox.health_component) \
+			or hurtbox.health_component.is_dead() or damage <= 0.0:
+		return false
 
 	if hit_once_per_target:
 		var target_id: int = area.get_instance_id()
 		if _hit_targets.has(target_id):
-			return
+			return false
 		_hit_targets[target_id] = true
 
-	area.receive_damage(damage)
+	hurtbox.receive_damage(damage)
+	return true
 
 
 func reset_hits() -> void:

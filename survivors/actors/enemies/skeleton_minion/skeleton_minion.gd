@@ -12,7 +12,7 @@ const STRIKE_SCENE := preload("res://attacks/melee/enemy_strike/enemy_strike.tsc
 @export var stopping_distance: float = 1.0
 @export_group("Attack")
 @export_range(0.1, 30.0, 0.1, "or_greater") var attack_damage: float = 5.0
-@export_range(0.1, 5.0, 0.05, "or_greater") var attack_range: float = 1.45
+@export_range(0.1, 20.0, 0.05, "or_greater") var attack_range: float = 1.45
 @export_range(0.05, 2.0, 0.05, "or_greater") var attack_preparation: float = 0.45
 @export_range(0.05, 2.0, 0.05, "or_greater") var attack_active_duration: float = 0.15
 @export_range(0.05, 2.0, 0.05, "or_greater") var attack_recovery: float = 0.5
@@ -43,6 +43,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _state == State.PREPARE:
+		_update_preparation(delta)
+		return
 	if _state == State.RECOVER:
 		_recovery_left -= delta
 		if _recovery_left <= 0.0:
@@ -61,7 +64,7 @@ func _physics_process(delta: float) -> void:
 	direction = direction.normalized()
 
 	var can_attack := is_instance_valid(attack_parent) and not attack_parent.is_queued_for_deletion()
-	if can_attack and distance <= attack_range and not direction.is_zero_approx():
+	if can_attack and _attack_ready() and distance <= attack_range and not direction.is_zero_approx():
 		_prepare_attack(direction)
 		return
 
@@ -82,11 +85,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _prepare_attack(direction: Vector3) -> void:
-	velocity = Vector3.ZERO
-	_state = State.PREPARE
-	var local_direction := global_basis.inverse() * direction
-	_facing_yaw = atan2(local_direction.x, local_direction.z)
-	facing_changed.emit(_facing_yaw)
+	_begin_windup(direction)
 
 	_strike = STRIKE_SCENE.instantiate() as EnemyStrike
 	_strike.damage = attack_damage
@@ -97,6 +96,26 @@ func _prepare_attack(direction: Vector3) -> void:
 	_strike.activated.connect(_on_strike_activated)
 	_strike.finished.connect(_on_strike_finished)
 	_strike.spawn(attack_parent, global_position, direction)
+
+
+func _begin_windup(direction: Vector3) -> void:
+	velocity = Vector3.ZERO
+	_state = State.PREPARE
+	_face_attack(direction)
+
+
+func _face_attack(direction: Vector3) -> void:
+	var local_direction := global_basis.inverse() * direction
+	_facing_yaw = atan2(local_direction.x, local_direction.z)
+	facing_changed.emit(_facing_yaw)
+
+
+func _attack_ready() -> bool:
+	return true
+
+
+func _update_preparation(_delta: float) -> void:
+	pass
 
 
 func _on_strike_activated() -> void:

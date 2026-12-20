@@ -38,6 +38,8 @@ func _initialize() -> void:
 		_test_death_with_paused_presentation,
 		_test_enemy_strike,
 		_test_enemy_strike_dodge,
+		_test_skeleton_mage,
+		_test_mage_spawn_and_drops,
 		_test_run_lifecycle,
 		_test_spawn_progression,
 		_test_orbiting_blade,
@@ -700,8 +702,112 @@ func _run_enemy_strike_case(dodge: bool) -> bool:
 	return true
 
 
+func _test_skeleton_mage() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.spawn_interval = 30.0
+	run.enemy_archetypes = [EnemyArchetype.new(SurvivalRun.MAGE)]
+	_fixture.add_child(run)
+	run._spawn_enemy()
+	var player := run.get_node("World/Player") as PlayerController
+	var health := player.get_node("HealthComponent") as HealthComponent
+	var enemies := run.get_node("World/Enemies")
+	var mage := enemies.get_child(0) as SkeletonMage
+	var attacks := run.get_node("World/Attacks") as Node3D
+	mage.global_position = Vector3.BACK * 9.0
+	await _settle_overlaps()
+	_expect(mage.global_position.z < 9.0 and mage.health_component.max_health == 14.0
+		and is_equal_approx(mage.move_speed, 2.8), "Mage approaches using the shared movement and configured health")
+	mage.global_position = Vector3.BACK * 5.0
+	await _settle_overlaps()
+	var windup_position := mage.global_position
+	var glow := mage.get_node("Visuals/Model/CastGlow") as MeshInstance3D
+	_expect(glow.visible and attacks.get_child_count() == 0 and mage.velocity.is_zero_approx(),
+		"Mage stops and telegraphs before the projectile exists")
+	player.global_position = Vector3.RIGHT * 1.5
+	await create_timer(0.62).timeout
+	var projectile := attacks.get_child(0) as EnemyFireball if attacks.get_child_count() else null
+	_expect(projectile != null and projectile.direction.dot((player.global_position - windup_position).normalized()) > 0.999
+		and mage.global_position.is_equal_approx(windup_position) and not glow.visible,
+		"release samples the player's new position and begins stationary recovery")
+	if projectile == null:
+		return false
+	var heading := projectile.direction
+	var origin := projectile.global_position
+	Input.action_press(&"move_right")
+	var dodged := player.try_dash(Vector2.ZERO)
+	Input.action_release(&"move_right")
+	await create_timer(0.35).timeout
+	_expect(dodged and projectile.direction.is_equal_approx(heading)
+		and (projectile.global_position - origin).dot(heading) > 1.8 and attacks.get_child_count() == 1,
+		"Dodge changes player position while the fireball keeps flying at its captured heading")
+	await create_timer(0.65).timeout
+	_expect(health.current_health == 100.0 and attacks.get_child_count() == 1,
+		"the dodged fireball misses and the Mage cannot immediately cast again")
+	mage.health_component.take_damage(14.0)
+	await _settle_overlaps()
+	_expect(not is_instance_valid(projectile), "Mage death removes its outstanding projectile")
+
+	var shot := SurvivalRun.MAGE.instantiate() as SkeletonMage
+	shot.target = player
+	shot.attack_parent = attacks
+	shot.position = enemies.to_local(player.global_position + Vector3.BACK * 2.0)
+	enemies.add_child(shot)
+	shot.get_node("Visuals").free()
+	var friendly := _add_health(20.0)
+	_add_hurtbox(friendly, player.global_position + Vector3.BACK, ENEMY_HURTBOX_LAYER)
+	await create_timer(1.0).timeout
+	_expect(health.current_health == 90.0 and friendly.current_health == 20.0 and attacks.get_child_count() == 0,
+		"without Mage visuals a fireball still filters enemies, deals 10 damage once, and despawns")
+	var expired := SkeletonMage.FIREBALL.instantiate() as EnemyFireball
+	expired.speed = 6.0
+	expired.lifetime = 0.1
+	expired.spawn(attacks, Vector3(10, 0.85, 10), Vector3.RIGHT)
+	await create_timer(0.15).timeout
+	_expect(not is_instance_valid(expired), "a missed fireball expires at its configured lifetime")
+	shot._prepare_attack(Vector3.FORWARD)
+	shot._update_preparation(shot.attack_preparation)
+	_expect(attacks.get_child_count() == 1, "Mage can own a live projectile when the player dies")
+	health.take_damage(health.max_health)
+	await _settle_overlaps()
+	_expect(attacks.get_child_count() == 0, "player death clears live fireballs")
+	return true
+
+
+func _test_mage_spawn_and_drops() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.spawn_interval = 30.0
+	_fixture.add_child(run)
+	run._rng.seed = 2026
+	var mage_count := 0
+	for sample in range(1000):
+		if run._pick_enemy_scene() == SurvivalRun.MAGE:
+			mage_count += 1
+	_expect(mage_count >= 160 and mage_count <= 240, "default weighted selection samples near 20 percent Mages")
+	run.enemy_archetypes = [EnemyArchetype.new(SurvivalRun.SKELETON, 0.0), EnemyArchetype.new(SurvivalRun.MAGE)]
+	run._spawn_enemy()
+	var mage := run.get_node("World/Enemies").get_child(0) as SkeletonMage
+	var orbs := run.get_node("World/AetherOrbs")
+	mage.health_component.take_damage(100.0)
+	mage.health_component.take_damage(100.0)
+	_expect(run.defeated == 1 and orbs.get_child_count() == 2
+		and orbs.get_child(1).scene_file_path == "res://run/aether/resonance_orb.tscn",
+		"Mage death awards one Aether orb and exactly one guaranteed Resonance orb")
+	run._spawn_enemy()
+	var caster := run.get_node("World/Enemies").get_child(1) as SkeletonMage
+	caster._prepare_attack(Vector3.FORWARD)
+	caster._update_preparation(caster.attack_preparation)
+	var attacks := run.get_node("World/Attacks")
+	_expect(attacks.get_child_count() == 1, "restart fixture contains an active fireball")
+	run.request_restart()
+	await _settle_overlaps()
+	_expect(not is_instance_valid(orbs) and not is_instance_valid(attacks),
+		"restart clears uncollected Mage drops and the old fireball container")
+	return true
+
+
 func _test_run_lifecycle() -> bool:
 	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.enemy_archetypes = [EnemyArchetype.new(SurvivalRun.SKELETON)]
 	run.spawn_interval = 0.2
 	_fixture.add_child(run)
 	var world := run.get_node("World") as Node3D
@@ -788,6 +894,7 @@ func _test_run_lifecycle() -> bool:
 
 func _test_spawn_progression() -> bool:
 	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.enemy_archetypes = [EnemyArchetype.new(SurvivalRun.SKELETON)]
 	run.active_enemy_limit = 18
 	_fixture.add_child(run)
 	run.set_physics_process(false)
@@ -1095,6 +1202,7 @@ func _test_dash_collision_and_damage() -> bool:
 
 func _test_aether_collection() -> bool:
 	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.enemy_archetypes = [EnemyArchetype.new(SurvivalRun.SKELETON)]
 	run.spawn_interval = 30.0
 	_fixture.add_child(run)
 	var world := run.get_node("World") as Node3D

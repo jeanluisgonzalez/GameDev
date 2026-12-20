@@ -3,6 +3,7 @@ extends Node3D
 
 const WORLD := preload("res://run/run_world.tscn")
 const SKELETON := preload("res://actors/enemies/skeleton_minion/SkeletonMinion.tscn")
+const MAGE := preload("res://actors/enemies/skeleton_mage.tscn")
 const AETHER_ORB := preload("res://run/aether/aether_orb.tscn")
 const RESONANCE_ORB := preload("res://run/aether/resonance_orb.tscn")
 const SPAWN_LIMIT := 19.0
@@ -16,6 +17,9 @@ const SPAWN_DIRECTIONS := 16
 	Vector2(300, 5), Vector2(420, 8), Vector2(600, 12), Vector2(900, 15),
 ])
 @export_range(1, 1000, 1, "or_greater") var active_enemy_limit: int = 150
+@export var enemy_archetypes: Array[EnemyArchetype] = [
+	EnemyArchetype.new(SKELETON, 80.0), EnemyArchetype.new(MAGE, 20.0),
+]
 @export var level_curve: AetherLevelCurve
 @export var resonance_rules: GlobalResonanceRules = GlobalResonanceRules.new()
 @export_range(1, 3, 1) var equipped_skill_limit: int = 3
@@ -203,14 +207,41 @@ func _spawn_enemy() -> void:
 		if absf(location.x) > SPAWN_LIMIT or absf(location.z) > SPAWN_LIMIT:
 			continue
 
-		var enemy := SKELETON.instantiate() as SkeletonMinion
+		var scene := _pick_enemy_scene()
+		if scene == null:
+			return
+		var instance := scene.instantiate()
+		var enemy := instance as SkeletonMinion
+		if enemy == null:
+			instance.free()
+			push_warning("Enemy archetype must use the skeleton combat lifecycle.")
+			return
 		enemy.position = _enemies.to_local(location)
 		enemy.target = _player
 		enemy.attack_parent = _attacks
 		var health := enemy.get_node("HealthComponent") as HealthComponent
-		health.died.connect(_on_enemy_defeated.bind(enemy, enemy.aether_reward, enemy.resonance_drop_chance))
+		health.died.connect(_on_enemy_defeated.bind(enemy, enemy.aether_reward, enemy.resonance_drop_chance),
+			CONNECT_ONE_SHOT)
 		_enemies.add_child(enemy)
 		return
+
+
+func _pick_enemy_scene() -> PackedScene:
+	var total := 0.0
+	var fallback: PackedScene
+	for archetype in enemy_archetypes:
+		if archetype != null and archetype.scene != null and archetype.spawn_weight > 0.0:
+			total += archetype.spawn_weight
+			fallback = archetype.scene
+	if fallback == null:
+		return null
+	var roll := _rng.randf() * total
+	for archetype in enemy_archetypes:
+		if archetype != null and archetype.scene != null and archetype.spawn_weight > 0.0:
+			roll -= archetype.spawn_weight
+			if roll < 0.0:
+				return archetype.scene
+	return fallback
 
 
 func _on_enemy_defeated(enemy: Node3D, reward: int, drop_chance: float = 0.0) -> void:
