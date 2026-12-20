@@ -850,7 +850,7 @@ func _test_orbiting_blade() -> bool:
 	var skill := player.get_node("OrbitingBlade") as SkillRuntime
 	skill.level = 1
 	var tuning := skill.definition.duplicate() as OrbitingBladeDefinition
-	_expect(tuning.damage == 15.0 and tuning.cooldown == 8.0 and tuning.duration == 3.0
+	_expect(tuning.damage == 15.0 and tuning.cooldown == 5.0 and tuning.duration == 3.0
 		and tuning.blade_count == 1 and tuning.orbital_radius == 2.0
 		and tuning.rotations_per_second == 1.0, "Orbiting Blade uses the approved defaults")
 	_expect(tuning.supports_stat(SkillDefinition.Stat.DAMAGE)
@@ -1278,32 +1278,35 @@ func _test_skill_progression() -> bool:
 	var slash_definition := slash.definition
 	var orbit_definition := orbit.definition
 	_expect(is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 1), 14.0)
-		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 3), 28.0)
-		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.SIZE, 10), 2.0)
-		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 30), 1.0 / 3.0)
-		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 100), 1400.0),
-		"Slash applies direct multipliers, interpolates between milestones, and holds its level-50 cap")
+		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 3), 24.0)
+		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.SIZE, 50), 1.0)
+		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 30), 1.0 / 1.185)
+		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 100), 259.0),
+		"Slash adds flat damage and activation rate, keeps its area fixed, and caps at level 50")
 	_expect(orbit_definition.stat_at_level(SkillDefinition.Stat.BLADE_COUNT, 4) == 1.0
 		and orbit_definition.stat_at_level(SkillDefinition.Stat.BLADE_COUNT, 5) == 2.0
-		and orbit_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 50) == 3.0
+		and orbit_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 50) == 5.0
 		and orbit_definition.stat_at_level(SkillDefinition.Stat.DURATION, 50) == 3.0
-		and orbit_definition.stat_at_level(SkillDefinition.Stat.ROTATION_SPEED, 50) == 4.0
-		and orbit_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 50) == 1000.0,
-		"Orbiting Blade resolves integer blades and matches the advanced milestones")
-	var damage_grows := true
-	for definition in [slash_definition, orbit_definition]:
-		for next_level in range(2, definition.maximum_level + 1):
-			damage_grows = damage_grows and definition.stat_at_level(SkillDefinition.Stat.DAMAGE, next_level) > (
-				definition.stat_at_level(SkillDefinition.Stat.DAMAGE, next_level - 1))
-	_expect(damage_grows, "both skills gain damage at every available level")
+		and orbit_definition.stat_at_level(SkillDefinition.Stat.ORBIT_RADIUS, 50) == 2.0
+		and is_equal_approx(orbit_definition.stat_at_level(SkillDefinition.Stat.ROTATION_SPEED, 50), 3.45)
+		and orbit_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 50) == 211.0,
+		"Orbiting Blade adds discrete blades and flat rotation and damage with fixed timing and radius")
+	var gains_are_flat := true
+	for next_level in range(2, 51):
+		var slash_gain := slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, next_level) - (
+			slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, next_level - 1))
+		var orbit_gain := orbit_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, next_level) - (
+			orbit_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, next_level - 1))
+		gains_are_flat = gains_are_flat and slash_gain == 5.0 and orbit_gain == 4.0
+	_expect(gains_are_flat, "both skills gain the same flat amount every level")
 	_expect(orbit.activate(_fixture, player.global_position, Vector3.ZERO) == null,
 		"an unacquired runtime refuses even an explicit activation")
 	slash.level = 5
 	var wave := slash.activate(_fixture, player.global_position, Vector3.FORWARD) as SlashAttack
 	var base_wave := SLASH_SCENE.instantiate() as SlashAttack
-	_expect(wave != null and is_equal_approx(wave.damage, 42.0)
-		and is_equal_approx(wave.outer_radius, base_wave.outer_radius * 1.5)
-		and is_equal_approx(slash.attack_cooldown.wait_time, (1.0 / 0.75) * 0.8)
+	_expect(wave != null and is_equal_approx(wave.damage, 34.0)
+		and is_equal_approx(wave.outer_radius, base_wave.outer_radius)
+		and is_equal_approx(slash.attack_cooldown.wait_time, 1.0 / 0.81)
 		and orbit.level == 0 and orbit.attack_cooldown.is_stopped(),
 		"Slash passes level stats to combat without changing the other runtime")
 	base_wave.free()
@@ -1314,24 +1317,28 @@ func _test_advanced_slash() -> bool:
 	var slash := SWORD_SCENE.instantiate() as SkillRuntime
 	_fixture.add_child(slash)
 	slash.level = 50
-	var center := _add_health(2000.0)
+	var build := GlobalResonances.new(GlobalResonanceRules.new())
+	for level in range(10):
+		build.select(GlobalResonanceRules.Kind.EXPANSION)
+	slash.global_resonances = build
+	var center := _add_health(500.0)
 	var left := _add_health(20.0)
 	var right := _add_health(20.0)
 	var behind := _add_health(20.0)
-	_add_hurtbox(center, Vector3(0, 0, 5.0), ENEMY_HURTBOX_LAYER)
-	_add_hurtbox(left, Vector3(-2.0, 0, 5.0), ENEMY_HURTBOX_LAYER)
-	_add_hurtbox(right, Vector3(2.0, 0, 5.0), ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(center, Vector3(0, 0, 2.7), ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(left, Vector3(-1.1, 0, 2.7), ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(right, Vector3(1.1, 0, 2.7), ENEMY_HURTBOX_LAYER)
 	_add_hurtbox(behind, Vector3(0, 0, -5.0), ENEMY_HURTBOX_LAYER)
 	var wave := slash.activate(_fixture, Vector3.ZERO, Vector3.BACK) as SlashAttack
-	_expect(wave != null and is_equal_approx(wave.outer_radius, 6.2)
-		and is_equal_approx(slash.attack_cooldown.wait_time, 0.2)
+	_expect(wave != null and is_equal_approx(wave.outer_radius, 3.1)
+		and is_equal_approx(slash.attack_cooldown.wait_time, 1.0 / 1.485)
 		and slash.activate(_fixture, Vector3.ZERO, Vector3.BACK) == null,
-		"level-50 Slash uses the expanded arc and enforces its 0.2-second cooldown")
+		"Expansion scales Slash's fixed geometry while flat rate gains set its cooldown")
 	await _settle_overlaps()
-	_expect(center.current_health == 600.0 and left.is_dead() and right.is_dead()
+	_expect(center.current_health == 241.0 and left.is_dead() and right.is_dead()
 		and behind.current_health == 20.0,
-		"one level-50 Slash hits the forward horde for 1400 damage and leaves enemies behind untouched")
-	await create_timer(0.21).timeout
+		"expanded level-50 Slash deals 259 damage across the horde and leaves enemies behind untouched")
+	await create_timer(0.70).timeout
 	_expect(slash.activate(_fixture, Vector3.ZERO, Vector3.BACK) != null,
 		"level-50 Slash can activate again after its shorter cooldown")
 	return true
@@ -1354,9 +1361,9 @@ func _test_advanced_orbiting_blade() -> bool:
 	orbit.level = 20
 	await create_timer(0.14).timeout
 	var group := attacks.get_child(0) as OrbitingBladeGroup if attacks.get_child_count() else null
-	_expect(group != null and group.get_child_count() == 4 and target.current_health == 350.0
+	_expect(group != null and group.get_child_count() == 4 and target.current_health == 409.0
 		and orbit.attack_cooldown.is_stopped(),
-		"level 20 applies four blades and 150 damage before the cooldown starts")
+		"level 20 applies four blades and 91 damage before the cooldown starts")
 	if group == null:
 		return true
 	await create_timer(0.5).timeout
@@ -1396,6 +1403,7 @@ func _test_global_resonances() -> bool:
 	var slash := player.slash_skill
 	var orbit := player.get_node("OrbitingBlade") as SkillRuntime
 	var attacks := run.get_node("World/Attacks") as Node3D
+	slash.level = 2
 	for index in range(2):
 		slash.activate(attacks, player.global_position, Vector3.FORWARD)
 		slash.attack_cooldown.stop()
@@ -1406,9 +1414,9 @@ func _test_global_resonances() -> bool:
 	_add_hurtbox(near_target, player.global_position + Vector3.BACK, ENEMY_HURTBOX_LAYER)
 	_add_hurtbox(opposite_target, player.global_position + Vector3.RIGHT, ENEMY_HURTBOX_LAYER)
 	var orbit_group := orbit.activate(attacks, player.global_position, Vector3.ZERO) as OrbitingBladeGroup
-	_expect(wave != null and wave.damage == 21.0 and wave.get_meta(&"empowered")
+	_expect(wave != null and wave.damage == 28.5 and wave.get_meta(&"empowered")
 		and is_equal_approx(wave.outer_radius, 1.24 * 1.15) and slash.original_activations == 3,
-		"third original Slash is empowered and expanded")
+		"Power multiplies the flat level-2 damage and Expansion scales the fixed Slash area")
 	_expect(orbit_group != null and orbit.original_activations == 1 and orbit_group._damage == 15.0
 		and is_equal_approx(orbit_group._radius, 2.3),
 		"newly acquired Orbiting Blade inherits Expansion and keeps its own Power counter")
@@ -1422,7 +1430,7 @@ func _test_global_resonances() -> bool:
 	for attack in attacks.get_children():
 		if attack.get_meta(&"echoed", false):
 			echo_count += 1
-			if attack is SlashAttack and attack.damage == 21.0:
+			if attack is SlashAttack and attack.damage == 28.5:
 				empowered_echo = attack.global_basis.z.is_equal_approx(Vector3.FORWARD)
 			if attack is OrbitingBladeGroup:
 				echoed_group = attack
@@ -1434,7 +1442,7 @@ func _test_global_resonances() -> bool:
 	slash.global_resonances = haste
 	slash.attack_cooldown.stop()
 	slash.activate(attacks, player.global_position, Vector3.BACK)
-	_expect(is_equal_approx(slash.attack_cooldown.wait_time, (1.0 / 0.75) / 1.15)
+	_expect(is_equal_approx(slash.attack_cooldown.wait_time, 1.0 / (0.765 * 1.15))
 		and orbit.attack_cooldown.is_stopped(),
 		"Haste reduces the activation-based Slash cooldown while Orbiting Blade is still active")
 	return true
@@ -1569,7 +1577,7 @@ func _test_independent_skill_runtimes() -> bool:
 	second.definition.damage = 8.0
 	second.definition.cooldown = 0.45
 	var second_wave := second.activate(_fixture, Vector3.ZERO, Vector3.RIGHT) as SlashAttack
-	_expect(second_wave != null and is_equal_approx(second_wave.damage, 16.0)
+	_expect(second_wave != null and is_equal_approx(second_wave.damage, 8.0)
 		and is_equal_approx(second.attack_cooldown.wait_time, 0.45)
 		and is_equal_approx(first.attack_cooldown.wait_time, 1.0 / 0.75),
 		"each skill can activate with its own damage and cooldown configuration")

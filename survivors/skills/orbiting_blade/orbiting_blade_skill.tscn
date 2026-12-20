@@ -10,11 +10,9 @@ title = "Orbiting Blade"
 icon_glyph = "◉"
 cooldown_policy = 1
 maximum_level = 50
+flat_bonus_per_level = Dictionary[int, float]({0: 4.0, 6: 0.05})
 milestones = Dictionary[int, PackedVector2Array]({
-0: PackedVector2Array(1, 15, 5, 30, 10, 60, 20, 150, 30, 375, 50, 1000),
-1: PackedVector2Array(1, 8, 5, 7, 10, 6, 20, 5, 30, 4, 50, 3),
-3: PackedVector2Array(1, 1, 5, 2, 10, 3, 20, 4, 30, 6, 50, 10),
-6: PackedVector2Array(1, 1, 5, 1.2, 10, 1.5, 20, 2, 30, 2.5, 50, 4)
+3: PackedVector2Array(5, 1, 10, 2, 20, 3, 25, 4, 30, 5, 35, 6, 40, 7, 45, 8, 50, 9)
 })
 maximum_stats = Dictionary[int, float]({3: 12.0, 6: 5.0})
 

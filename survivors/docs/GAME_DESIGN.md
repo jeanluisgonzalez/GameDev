@@ -25,28 +25,28 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 
 ## Current skills and Aether progression
 
-- **Slash** starts equipped at level 1. It deals 14 damage with a cooldown of about 1.33 seconds. By its provisional level-50 cap it deals 1,400 damage, reaches five times the original linear attack dimensions, and has a 0.20-second cooldown. The sweep remains directional.
+- **Slash** starts equipped at level 1 with 14 damage, 0.75 activations per second, and a 1.24-meter outer radius. Each level adds 5 damage and 0.015 activations per second. The directional sweep grows through Expansion.
 - Slash travels at 8 meters per second, up to 1.44 meters. The damage window lasts 0.18 seconds, and the visual fades over 0.18 seconds within a 0.27-second lifetime. The lingering visual stays at its final position after damage ends.
 - Slash uses a muted golden-white crescent with a bright cutting rim, sharply tapered tips, moving ribbons, and drifting flecks. The shader exposes color, opacity, rim, trail, and fleck strength.
 - WP-05.1 added Dodge. Left Shift dodges in the current WASD direction, or toward the mouse while stationary. Facing stays mouse-controlled. Dodge respects collision and grants neither damage nor invulnerability. Provisional tuning is one charge, 3 meters over 0.15 seconds, and a 2-second cooldown.
 - WP-05.2 adds Aether absorption. A defeated skeleton releases one orb worth one Aether. Orbs wait at the death location and follow once the player comes within 2 meters. Provisional attraction speed is 8 meters per second, with absorption within 0.3 meters. Aether and uncollected orbs reset on restart.
 - WP-05.3 starts the character at level 1 and caps character level at 100. The next level initially costs 9 Aether, then requirements grow by a factor of 1.085 per level before rounding up. A configurable multiplier supports accelerated playtests. Excess Aether carries forward, and one absorption can grant multiple levels. The pacing target is fast early progression and several hours to reach the cap. Exact pacing is open.
 - Each gained character level grants one acquisition or one skill level. The run pauses for up to three distinct eligible choices and resumes once the queue or catalog is exhausted. Up to three skills can be equipped, with Slash and Orbiting Blade as the initial catalog. Character leveling continues up to 100 when skill rewards run out. Restart restores Slash at level 1 and clears acquired skills.
-- **Orbiting Blade** becomes available through a level-up reward. It is weapon-independent, activates automatically, and follows the player through movement and Dodge. Level 1 starts with one blade, 15 damage, a 2-meter radius, and one revolution per second. The active phase lasts 3 seconds at every level, followed by an 8-second cooldown at level 1. Haste shortens the cooldown after the active phase. Hits on the same target are separated by 0.5 seconds per group. The initial cap is level 50.
-- Progression uses configurable milestones with linear interpolation between them. Blade count rounds down to a whole blade. Stats hold at the final milestone, and the level caps and stat limits are editable prototype settings.
+- **Orbiting Blade** becomes available through a level-up reward. It is weapon-independent, activates automatically, and follows the player through movement and Dodge. Level 1 starts with one blade, 15 damage, a 2-meter radius, and one revolution per second. Each level adds 4 damage and 0.05 revolutions per second. Extra blades unlock at levels 5, 10, 20, 25, 30, 35, 40, 45, and 50. The active phase lasts 3 seconds and the base cooldown is 5 seconds after that phase at every level. Haste shortens cooldown and Expansion increases radius. Hits on the same target are separated by 0.5 seconds per group.
+- Both skills cap at level 50. Their configurable flat gains provide steady improvement, and global Resonances add percentage bonuses and mechanics that drive larger changes in power.
 
-### Experimental WP-08 milestones
+### Experimental WP-09 skill progression
 
-The Slash multipliers use the original bases of 7 damage, 1.24 m outer radius, and a cooldown of about 1.33 s. Orbiting Blade uses the listed absolute values at its default base tuning.
+These values show the skills before Resonances. Slash area and Orbiting Blade radius, duration, and cooldown are fixed across levels.
 
-| Skill level | Slash damage | Slash linear size | Slash cooldown | Orbiting Blade damage | Blades | Orbit cooldown after active phase | Orbit rev/s |
-|---|---|---|---|---|---|---|---|
-| 1 | ×2 | ×1.0 | ×1.00 | 15 | 1 | 8 s | 1.0 |
-| 5 | ×6 | ×1.5 | ×0.80 | 30 | 2 | 7 s | 1.2 |
-| 10 | ×15 | ×2.0 | ×0.60 | 60 | 3 | 6 s | 1.5 |
-| 20 | ×40 | ×3.0 | ×0.40 | 150 | 4 | 5 s | 2.0 |
-| 30 | ×80 | ×4.0 | ×0.25 | 375 | 6 | 4 s | 2.5 |
-| 50 | ×200 | ×5.0 | ×0.15 | 1,000 | 10 | 3 s | 4.0 |
+| Skill level | Slash damage | Slash activations/s | Slash cooldown | Orbiting Blade damage | Blades | Orbit rev/s |
+|---|---|---|---|---|---|---|
+| 1 | 14 | 0.750 | 1.33 s | 15 | 1 | 1.00 |
+| 5 | 34 | 0.810 | 1.23 s | 31 | 2 | 1.20 |
+| 10 | 59 | 0.885 | 1.13 s | 51 | 3 | 1.45 |
+| 20 | 109 | 1.035 | 0.97 s | 91 | 4 | 1.95 |
+| 30 | 159 | 1.185 | 0.84 s | 131 | 6 | 2.45 |
+| 50 | 259 | 1.485 | 0.67 s | 211 | 10 | 3.45 |
 
 The repository's experimental Aether requirement multiplier is 1.0. Lower it in the run's Level Curve for accelerated playtesting.
 

@@ -10,7 +10,7 @@ extends SkillDefinition
 
 func _init() -> void:
 	damage = 15.0
-	cooldown = 8.0
+	cooldown = 5.0
 	additional_stats.assign([
 		Stat.BLADE_COUNT, Stat.DURATION, Stat.ORBIT_RADIUS, Stat.ROTATION_SPEED, Stat.HIT_INTERVAL,
 	])

@@ -8,14 +8,11 @@
 script = ExtResource("3_definition")
 title = "Slash"
 icon_glyph = "╱"
+damage = 14.0
 additional_stats = Array[int]([2])
 maximum_level = 50
-milestones_are_multipliers = true
-milestones = Dictionary[int, PackedVector2Array]({
-0: PackedVector2Array(1, 2, 5, 6, 10, 15, 20, 40, 30, 80, 50, 200),
-1: PackedVector2Array(1, 1, 5, 0.8, 10, 0.6, 20, 0.4, 30, 0.25, 50, 0.15),
-2: PackedVector2Array(1, 1, 5, 1.5, 10, 2, 20, 3, 30, 4, 50, 5)
-})
+flat_bonus_per_level = Dictionary[int, float]({0: 5.0})
+activation_rate_per_level = 0.015
 
 [node name="Sword" type="Node" unique_id=2047701609 node_paths=PackedStringArray("executor")]
 script = ExtResource("2_runtime")

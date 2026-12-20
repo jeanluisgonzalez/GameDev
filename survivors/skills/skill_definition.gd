@@ -14,9 +14,11 @@ const STAT_UNITS := ["", " s", "×", "", " s", " m", " rev/s", " s"]
 @export var cooldown_policy: CooldownPolicy = CooldownPolicy.ON_ACTIVATION
 @export var additional_stats: Array[Stat] = []
 @export_range(1, 100, 1, "or_greater") var maximum_level: int = 1
-## When enabled, milestone targets are direct multipliers of the base stat.
-@export var milestones_are_multipliers: bool = false
-## Sorted (level, target) pairs. Absolute targets scale relative to the first target.
+## Flat units added for each level gained after level 1.
+@export var flat_bonus_per_level: Dictionary[Stat, float] = {}
+## Extra original activations per second for each level gained after level 1.
+@export_range(0.0, 1.0, 0.001, "or_greater") var activation_rate_per_level: float = 0.0
+## Sorted (level, cumulative flat bonus) pairs. Bonuses change only at milestones.
 @export var milestones: Dictionary[Stat, PackedVector2Array] = {}
 @export var minimum_stats: Dictionary[Stat, float] = {Stat.COOLDOWN: 0.01}
 @export var maximum_stats: Dictionary[Stat, float] = {}
@@ -35,41 +37,38 @@ func base_stat(stat: Stat) -> float:
 
 
 func stat_at_level(stat: Stat, level: int) -> float:
+	var resolved_level := clampi(level, 1, maximum_level)
 	var value := base_stat(stat)
+	if stat == Stat.COOLDOWN and activation_rate_per_level > 0.0:
+		value = 1.0 / (1.0 / maxf(value, 0.01) + activation_rate_per_level * (resolved_level - 1))
+	value += flat_bonus_per_level.get(stat, 0.0) * (resolved_level - 1)
 	var points: PackedVector2Array = milestones.get(stat, PackedVector2Array())
-	if not points.is_empty():
-		var reference := 1.0 if milestones_are_multipliers else points[0].y
-		if not is_zero_approx(reference):
-			value = (value / reference) * _milestone_target(points, clampi(level, 1, maximum_level))
+	for index in range(points.size() - 1, -1, -1):
+		if resolved_level >= points[index].x:
+			value += points[index].y
+			break
 	value = clampf(value, minimum_stats.get(stat, -INF), maximum_stats.get(stat, INF))
 	return floorf(value + 0.00001) if stat == Stat.BLADE_COUNT else value
 
 
-func _milestone_target(points: PackedVector2Array, level: int) -> float:
-	var previous := points[0]
-	for index in range(1, points.size()):
-		var next := points[index]
-		if level < next.x:
-			var weight := clampf(inverse_lerp(previous.x, next.x, level), 0.0, 1.0)
-			return lerpf(previous.y, next.y, weight)
-		previous = next
-	return previous.y
-
-
 func describe_transition(current: int, next: int) -> String:
 	var lines := PackedStringArray()
-	for stat in milestones:
+	var available_stats: Array[Stat] = [Stat.DAMAGE, Stat.COOLDOWN]
+	available_stats.append_array(additional_stats)
+	for stat in available_stats:
 		var after := stat_at_level(stat, next)
 		var value := _display_stat(stat, after)
 		if current > 0:
 			var before := stat_at_level(stat, current)
+			if is_equal_approx(before, after):
+				continue
 			value = "%s → %s" % [_display_stat(stat, before), value]
 		var label: String = STAT_LABELS[stat]
 		if stat == Stat.COOLDOWN and cooldown_policy == CooldownPolicy.ON_COMPLETION:
 			label = "Cooldown after active phase"
+		elif stat == Stat.DURATION:
+			label = "Active duration"
 		lines.append("%s  %s" % [label, value])
-	if supports_stat(Stat.DURATION) and not milestones.has(Stat.DURATION):
-		lines.append("Active duration  %s" % _display_stat(Stat.DURATION, stat_at_level(Stat.DURATION, next)))
 	return "\n".join(lines)
 
 
