@@ -41,6 +41,8 @@ The run owns the global Resonance build, and every registered runtime reads it a
 
 Resonance crystals reuse Aether orb movement and absorption with separate visuals and a separate reward count. The shared reward menu drains both queues and skips exhausted pools. Eligible Resonances reuse the shared slot and level-cap rules.
 
+`BuildInterface` reads a snapshot when it opens. The runtime stat resolver supplies the same level, global modifier, and cooldown values that activation uses. Native Control nodes render the overview and combat indicators. The run owns modal pause, gives the reward screen exclusive access while visible, and transfers directly to queued rewards when the overview closes.
+
 Spawned skeletons receive the current player and attack container. They stop to commit a direction and spawn a warning, then briefly enable a single-hit strike against the player hurtbox before recovering. The warning and active flash use the strike footprint. Gameplay phase changes come from physics, and killing a skeleton during preparation cancels its pending strike.
 
 The run scene exposes spawn-rate stages by active seconds, the base spawn interval, and an enemy instance limit. Spawn progress carries across rate boundaries. Spawn opportunities skipped at capacity are discarded. The cap counts enemy nodes through death cleanup to bound actual instance load. Stages affect cadence only and use the same distance and bounded-arena placement rules.

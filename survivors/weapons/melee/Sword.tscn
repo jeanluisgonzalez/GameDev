@@ -7,6 +7,7 @@
 [sub_resource type="Resource" id="SlashDefinition"]
 script = ExtResource("3_definition")
 title = "Slash"
+icon_glyph = "╱"
 additional_stats = Array[int]([2])
 maximum_level = 50
 milestones_are_multipliers = true

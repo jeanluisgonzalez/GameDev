@@ -21,6 +21,24 @@ func _ready() -> void:
 	level = mini(starting_level, definition.maximum_level)
 
 
+func is_original_active() -> bool:
+	return _original_active
+
+
+func resolved_stats(activation: int = 0) -> Dictionary[SkillDefinition.Stat, float]:
+	var stats: Dictionary[SkillDefinition.Stat, float] = {}
+	stats[SkillDefinition.Stat.DAMAGE] = definition.stat_at_level(SkillDefinition.Stat.DAMAGE, level)
+	stats[SkillDefinition.Stat.COOLDOWN] = definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, level)
+	for stat in definition.additional_stats:
+		stats[stat] = definition.stat_at_level(stat, level)
+	if global_resonances != null:
+		global_resonances.apply(stats, activation)
+	var frequency := resonances.frequency_factor() if resonances != null else 1.0
+	stats[SkillDefinition.Stat.COOLDOWN] = maxf(stats[SkillDefinition.Stat.COOLDOWN] / frequency,
+		definition.minimum_stats.get(SkillDefinition.Stat.COOLDOWN, 0.01))
+	return stats
+
+
 func activate(attack_parent: Node3D, world_origin: Vector3, world_direction: Vector3) -> Node3D:
 	if level == 0 or _original_active or not attack_cooldown.is_stopped():
 		return null
@@ -38,22 +56,15 @@ func activate(attack_parent: Node3D, world_origin: Vector3, world_direction: Vec
 	if not execute.is_valid():
 		return null
 
-	var frequency := resonances.frequency_factor() if resonances != null else 1.0
-	var stats: Dictionary[SkillDefinition.Stat, float] = {}
-	stats[SkillDefinition.Stat.DAMAGE] = definition.stat_at_level(SkillDefinition.Stat.DAMAGE, level)
-	stats[SkillDefinition.Stat.COOLDOWN] = definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, level)
-	for stat in definition.additional_stats:
-		stats[stat] = definition.stat_at_level(stat, level)
+	var next_activation := original_activations + 1
+	var stats := resolved_stats(next_activation)
 	direction = direction.normalized()
-	var empowered := false
-	if global_resonances != null:
-		empowered = global_resonances.apply(stats, original_activations + 1)
+	var empowered := global_resonances != null and global_resonances.empowers(next_activation)
 	var instance := execute.call(attack_parent, world_origin, direction,
 		stats, resonances, empowered, false) as Node3D
 	if instance == null:
 		return null
-	var cooldown := maxf(stats[SkillDefinition.Stat.COOLDOWN] / frequency,
-		definition.minimum_stats.get(SkillDefinition.Stat.COOLDOWN, 0.01))
+	var cooldown := stats[SkillDefinition.Stat.COOLDOWN]
 	if definition.cooldown_policy == SkillDefinition.CooldownPolicy.ON_COMPLETION:
 		if not instance.has_signal(&"attack_completed"):
 			push_error("Completion-based skill must emit attack_completed")

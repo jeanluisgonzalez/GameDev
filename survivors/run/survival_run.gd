@@ -29,6 +29,7 @@ var _spawn_left: float
 var _last_second: int = -1
 var _running: bool = false
 var _restart_pending: bool = false
+var _owns_modal_pause := false
 var _rng: RandomNumberGenerator
 
 var _world: Node3D
@@ -55,18 +56,19 @@ var _reward_buttons: Array[Button] = []
 @onready var _summary: ColorRect = $HUD/Summary
 @onready var _summary_result: Label = $HUD/Summary/Center/Card/Content/Result
 @onready var _restart_button: Button = $HUD/Summary/Center/Card/Content/Restart
-@onready var _build_text: Label = $HUD/Stats/Readout/Skills
 @onready var _reward_menu: ColorRect = $HUD/Rewards
 @onready var _reward_content: VBoxContainer = $HUD/Rewards/Center/Card/Content
 @onready var _reward_remaining: Label = $HUD/Rewards/Center/Card/Content/Remaining
 @onready var _reward_title: Label = $HUD/Rewards/Center/Card/Content/Title
-@onready var _resonance_text := Label.new()
+@onready var _interface := BuildInterface.new()
 
 
 func _ready() -> void:
 	_restart_button.pressed.connect(request_restart)
-	_build_text.get_parent().add_child(_resonance_text)
-	_resonance_text.modulate = Color(0.88, 0.73, 1.0)
+	$HUD.add_child(_interface)
+	_interface.mount_hud(_health_label, $HUD/Stats/Readout/Skills)
+	_interface.toggle_requested.connect(_toggle_build_overview)
+	$HUD/Controls.hide()
 	for index in range(3):
 		var button := Button.new()
 		button.custom_minimum_size = Vector2(320.0, 58.0)
@@ -77,7 +79,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(_reward_menu) and _reward_menu.visible:
+	if _owns_modal_pause:
 		get_tree().paused = false
 
 
@@ -91,6 +93,7 @@ func _physics_process(delta: float) -> void:
 	_update_spawning(delta)
 	survival_time += delta
 	_update_dash()
+	_interface.update_cooldowns()
 	var elapsed := int(survival_time)
 	if elapsed != _last_second:
 		_last_second = elapsed
@@ -118,6 +121,7 @@ func request_restart() -> void:
 
 
 func _start_run() -> void:
+	_interface.hide()
 	_close_rewards()
 	if is_instance_valid(_world):
 		remove_child(_world)
@@ -163,7 +167,7 @@ func _start_run() -> void:
 	_aether_text.modulate = Color.WHITE
 	_level_notice.modulate.a = 0.0
 	_update_leveling()
-	_update_build()
+	_interface.set_skills(_skills)
 	_update_dash()
 	_restart_pending = false
 	_running = true
@@ -236,7 +240,7 @@ func _on_resonance_absorbed(_amount: int) -> void:
 
 
 func _open_rewards_if_idle() -> void:
-	if not _reward_menu.visible:
+	if not _reward_menu.visible and not _interface.visible:
 		_present_rewards()
 
 
@@ -264,7 +268,7 @@ func _update_leveling() -> void:
 
 
 func _present_rewards() -> void:
-	if not _running:
+	if not _running or _interface.visible:
 		return
 	_resonance_choices.clear()
 	if _pending_resonance_rewards > 0:
@@ -297,7 +301,7 @@ func _present_rewards() -> void:
 				change, skill.definition.describe_transition(skill.level, next),
 			]
 	_reward_menu.show()
-	get_tree().paused = true
+	_sync_modal_pause()
 	_reward_buttons[0].grab_focus()
 
 
@@ -323,7 +327,7 @@ func _present_resonance_rewards() -> void:
 				preview = "%s\nNext  %s" % [resonance_rules.describe(kind, level), preview]
 			button.text = "%s\n%s" % [heading, preview]
 	_reward_menu.show()
-	get_tree().paused = true
+	_sync_modal_pause()
 	_reward_buttons[0].grab_focus()
 
 
@@ -334,7 +338,6 @@ func _choose_reward(index: int) -> void:
 	if not _resonance_choices.is_empty():
 		if index < _resonance_choices.size() and global_resonances.select(_resonance_choices[index]):
 			_pending_resonance_rewards -= 1
-			_update_build()
 			_present_rewards()
 		return
 	if index >= _reward_choices.size():
@@ -343,35 +346,36 @@ func _choose_reward(index: int) -> void:
 	if not _eligible_skills().has(skill) or not progression.consume_pending_reward():
 		return
 	skill.level += 1
-	_update_build()
+	_interface.set_skills(_skills)
 	_present_rewards()
 
 
 func _close_rewards() -> void:
-	if _reward_menu.visible:
-		_reward_menu.hide()
-		get_tree().paused = false
+	_reward_menu.hide()
 	_reward_choices.clear()
 	_resonance_choices.clear()
+	_sync_modal_pause()
 
 
-func _update_build() -> void:
-	var entries := PackedStringArray()
-	for skill in _skills:
-		if skill.level > 0:
-			entries.append("%s Lv %d" % [skill.definition.title, skill.level])
-	_build_text.text = "\n".join(entries)
-	var resonance_entries := PackedStringArray(["RESONANCES  %d / %d" % [
-		global_resonances.occupied_slots(), resonance_rules.slot_count,
-	]])
-	var catalog := resonance_rules.catalog()
-	for kind in range(catalog.size()):
-		var level := global_resonances.level_of(kind)
-		if level > 0:
-			resonance_entries.append("%s Lv %d\n%s" % [
-				catalog[kind].title, level, resonance_rules.describe(kind, level),
-			])
-	_resonance_text.text = "\n".join(resonance_entries)
+func _toggle_build_overview() -> void:
+	if _interface.visible:
+		_interface.hide()
+		_present_rewards()
+		_sync_modal_pause()
+	elif _running and not _reward_menu.visible and not get_tree().paused:
+		_interface.open(_player, _health, progression, _skills, global_resonances,
+			_format_time(int(survival_time)), defeated)
+		_sync_modal_pause()
+
+
+func _sync_modal_pause() -> void:
+	var modal_open := _reward_menu.visible or _interface.visible
+	if modal_open and not get_tree().paused:
+		_owns_modal_pause = true
+		get_tree().paused = true
+	elif not modal_open and _owns_modal_pause:
+		_owns_modal_pause = false
+		get_tree().paused = false
 
 
 func _eligible_skills() -> Array[SkillRuntime]:
@@ -398,6 +402,7 @@ func _on_level_gained(_level: int) -> void:
 
 func _update_health(current: float, maximum: float) -> void:
 	_health_label.text = "HEALTH  %d / %d" % [ceili(current), ceili(maximum)]
+	_interface.update_health(current, maximum)
 
 
 func _update_dash() -> void:
@@ -409,6 +414,7 @@ func _end_run() -> void:
 	if not _running:
 		return
 	_running = false
+	_interface.hide()
 	_close_rewards()
 	for skill in _skills:
 		skill.cancel_echoes()

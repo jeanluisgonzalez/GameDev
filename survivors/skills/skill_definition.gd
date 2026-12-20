@@ -8,6 +8,7 @@ const STAT_LABELS := ["Damage", "Cooldown", "Area size", "Blades", "Duration", "
 const STAT_UNITS := ["", " s", "×", "", " s", " m", " rev/s", " s"]
 
 @export var title: String
+@export var icon_glyph: String = "◆"
 @export var damage: float = 7.0
 @export_range(0.01, 10.0, 0.01, "or_greater") var cooldown: float = 1.0 / 0.75
 @export var cooldown_policy: CooldownPolicy = CooldownPolicy.ON_ACTIVATION

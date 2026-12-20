@@ -34,10 +34,25 @@ static func _spawn_wave(
 ) -> SlashAttack:
 	var slash := SLASH_ATTACK.instantiate() as SlashAttack
 	slash.damage = wave_damage
-	slash.inner_radius *= size
-	slash.outer_radius *= size
-	slash.hit_height *= size
+	_scale_wave(slash, size)
 	slash.set_meta(&"empowered", empowered)
 	slash.set_meta(&"echoed", echoed)
 	slash.spawn(parent, origin, direction)
 	return slash
+
+
+func describe_resolved_geometry(stats: Dictionary[SkillDefinition.Stat, float]) -> Dictionary[String, String]:
+	var slash := SLASH_ATTACK.instantiate() as SlashAttack
+	_scale_wave(slash, stats[SkillDefinition.Stat.SIZE])
+	var details: Dictionary[String, String] = {
+		"Outer radius": "%.2f m" % slash.outer_radius,
+		"Sweep arc": "%s°" % slash.arc_degrees,
+	}
+	slash.free()
+	return details
+
+
+static func _scale_wave(slash: SlashAttack, size: float) -> void:
+	slash.inner_radius *= size
+	slash.outer_radius *= size
+	slash.hit_height *= size

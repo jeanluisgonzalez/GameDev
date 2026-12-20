@@ -53,6 +53,7 @@ func _initialize() -> void:
 		_test_advanced_orbiting_blade,
 		_test_global_resonances,
 		_test_global_resonance_rewards,
+		_test_build_overview,
 		_test_resonance_limits,
 		_test_independent_skill_runtimes,
 		_test_resonant_slash,
@@ -748,7 +749,7 @@ func _test_run_lifecycle() -> bool:
 	var ended_at := run.survival_time
 	await _settle_overlaps()
 	var result := summary.get_node("Center/Card/Content/Result") as Label
-	var health_label := run.get_node("HUD/Stats/Readout/Health") as Label
+	var health_label := run._health_label
 	_expect(summary.visible and not player.is_physics_processing()
 		and world.process_mode == Node.PROCESS_MODE_DISABLED and run.survival_time == ended_at
 		and result.text.ends_with("1") and health_label.text == "HEALTH  0 / 100",
@@ -1215,9 +1216,9 @@ func _test_leveling_hud_and_reset() -> bool:
 	var notice := run.get_node("HUD/Leveling/Notice") as Label
 	var player := run.get_node("World/Player") as PlayerController
 	var orbit := player.get_node("OrbitingBlade") as SkillRuntime
-	var build := run.get_node("HUD/Stats/Readout/Skills") as Label
+	var icons := run._interface.skill_icons
 	await _settle_overlaps()
-	_expect(build.text == "Slash Lv 1" and orbit.level == 0 and orbit.attack_cooldown.is_stopped(),
+	_expect(icons.size() == 1 and icons.has(player.slash_skill) and orbit.level == 0 and orbit.attack_cooldown.is_stopped(),
 		"only Slash starts equipped and the locked Orbiting Blade stays inactive")
 	run._on_aether_absorbed(1)
 	_expect(level.text == "LEVEL 1" and aether.text == "1 / 2 AETHER" and bar.ratio == 0.5,
@@ -1258,13 +1259,13 @@ func _test_leveling_hud_and_reset() -> bool:
 	await _settle_overlaps()
 	_expect(not paused and run.survival_time > time and run.progression.pending_rewards == 0,
 		"completing the last selection resumes play")
-	_expect(build.text == "Slash Lv 1\nOrbiting Blade Lv 2" and orbit.original_activations == 1,
+	_expect(icons.size() == 2 and icons.has(orbit) and orbit.original_activations == 1,
 		"HUD shows the independent levels and the acquired skill auto-activates after resume")
 	run.request_restart()
 	await _settle_overlaps()
 	_expect(level.text == "LEVEL 1" and aether.text == "0 / 2 AETHER" and bar.ratio == 0.0
 		and notice.modulate.a == 0.0 and run.progression.pending_rewards == 0
-		and run.progression.total_aether == 0 and build.text == "Slash Lv 1",
+		and run.progression.total_aether == 0 and icons.size() == 1,
 		"restart resets character progression and the skill loadout")
 	return true
 
@@ -1459,6 +1460,59 @@ func _test_global_resonance_rewards() -> bool:
 	await _settle_overlaps()
 	_expect(run.global_resonances.occupied_slots() == 0 and run._pending_resonance_rewards == 0,
 		"restart clears the global build and pending orb rewards")
+	return true
+
+
+func _test_build_overview() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.spawn_interval = 30.0
+	_fixture.add_child(run)
+	var overview := run._interface
+	var player := run.get_node("World/Player") as PlayerController
+	var tab := InputEventKey.new()
+	tab.keycode = KEY_TAB
+	tab.pressed = true
+	var escape := InputEventKey.new()
+	escape.keycode = KEY_ESCAPE
+	escape.pressed = true
+	run.global_resonances.select(GlobalResonanceRules.Kind.HASTE)
+	var before := run.survival_time
+	overview._input(tab)
+	await _settle_overlaps()
+	_expect(paused and overview.visible and run.survival_time == before,
+		"Tab opens the overview and freezes active run time")
+	_expect(overview._sections.size() == 3 and overview.skill_icons.size() == 1
+		and is_equal_approx(player.slash_skill.resolved_stats()[SkillDefinition.Stat.COOLDOWN], (1.0 / 0.75) / 1.15),
+		"overview has three sections, one acquired icon and access to resolved Haste cooldown")
+	var skill_labels := PackedStringArray()
+	for node in overview._sections[1].find_children("*", "Label", true, false):
+		skill_labels.append((node as Label).text)
+	_expect("1.16 s  (1.33 s before Resonances)" in skill_labels and "1.24 m" in skill_labels,
+		"the skill tab shows the effective cooldown and resolved Slash geometry")
+	overview._input(tab)
+	_expect(not paused and not overview.visible, "Tab closes the overview and resumes the run")
+	overview._input(tab)
+	run._on_aether_absorbed(9)
+	run._on_resonance_absorbed(1)
+	await _settle_overlaps()
+	_expect(overview.visible and not run._reward_menu.visible, "pending rewards wait for the overview to close")
+	overview._input(escape)
+	_expect(paused and not overview.visible and run._reward_menu.visible
+		and not run._resonance_choices.is_empty(), "Escape transfers pause to the Resonance reward")
+	overview._input(tab)
+	overview._input(escape)
+	_expect(paused and run._reward_menu.visible and not overview.visible,
+		"the overview shortcut cannot close or unpause a reward")
+	run._reward_buttons[0].pressed.emit()
+	_expect(paused and run._reward_menu.visible and run._resonance_choices.is_empty(),
+		"the shared reward queue keeps the skill reward after the Resonance choice")
+	run._reward_buttons[0].pressed.emit()
+	overview._input(tab)
+	var health := run.get_node("World/Player/HealthComponent") as HealthComponent
+	health.take_damage(health.max_health)
+	overview._input(tab)
+	_expect(not paused and run._summary.visible and not overview.visible,
+		"death closes the overview and blocks reopening over the summary")
 	return true
 
 

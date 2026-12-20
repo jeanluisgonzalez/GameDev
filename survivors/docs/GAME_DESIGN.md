@@ -57,6 +57,10 @@ The repository's experimental Aether requirement multiplier is 1.0. Lower it in 
 - **Echo** provides a 20% to 65% chance to repeat an activation after 0.12 seconds, with a five-percentage-point increase per level. The repeat inherits the original stats and Power bonus and leaves the normal cooldown and Power counter alone.
 - Echo can overlap the original Orbiting Blade group and each group tracks hits independently. The original group alone controls when the next normal activation becomes available. The provisional technical ceiling is 24 simultaneous groups per runtime.
 
+## Character and build overview
+
+The combat HUD shows health, Dodge readiness, run time, defeated enemies, Aether progression, and an icon and cooldown indicator for each acquired skill. Tab opens the paused Character & Build overview. Tab, Escape, or the Close button returns to combat or to a pending reward. The Character, Skills, and Resonances tabs show detailed run stats, resolved skill values, and the current Resonance build.
+
 ## Art direction
 
 **3D Pixelated Mythological Dark Fantasy.** Valheim is the primary visual and technical reference for low-poly geometry, pixelated textures on 3D surfaces, and atmospheric lighting. Use ancient mythological forms, strong silhouettes, and high contrast between gameplay and background. Native Godot placeholders are the default. Prioritize readable attacks, satisfying feedback, and replaceable assets.
