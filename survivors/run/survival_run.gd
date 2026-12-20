@@ -341,8 +341,8 @@ func _present_resonance_rewards() -> void:
 	_resonance_choices.shuffle()
 	_resonance_choices.resize(mini(_resonance_choices.size(), _reward_buttons.size()))
 	_reward_title.text = "Choose a global Resonance"
-	_reward_remaining.text = "%d pending · %d / %d slots" % [
-		_pending_resonance_rewards, global_resonances.occupied_slots(), resonance_rules.slot_count,
+	_reward_remaining.text = "%d pending · %s" % [
+		_pending_resonance_rewards, global_resonances.describe_acquired_count(),
 	]
 	var catalog := resonance_rules.catalog()
 	for index in range(_reward_buttons.size()):
@@ -449,6 +449,8 @@ func _end_run() -> void:
 	_close_rewards()
 	for skill in _skills:
 		skill.cancel_echoes()
+	for attack in _attacks.get_children():
+		attack.queue_free()
 	_player.set_physics_process(false)
 	_player.velocity = Vector3.ZERO
 	_orbs.queue_free()

@@ -55,6 +55,7 @@ func _initialize() -> void:
 		_test_advanced_orbiting_blade,
 		_test_global_resonances,
 		_test_global_resonance_rewards,
+		_test_maximum_resonance_build,
 		_test_build_overview,
 		_test_resonance_limits,
 		_test_independent_skill_runtimes,
@@ -1508,7 +1509,7 @@ func _test_advanced_orbiting_blade() -> bool:
 		"Echo overlaps the original without consuming a cooldown or creating a new original")
 	await create_timer(2.48).timeout
 	_expect(not is_instance_valid(group) and attacks.get_child_count() == 1
-		and is_equal_approx(orbit.attack_cooldown.wait_time, 5.0 / 1.15),
+		and is_equal_approx(orbit.attack_cooldown.wait_time, 5.0 / 1.20),
 		"the fixed three-second original starts the Haste-adjusted cooldown while Echo stays active")
 	var time_left := orbit.attack_cooldown.time_left
 	await create_timer(0.55).timeout
@@ -1522,6 +1523,7 @@ func _test_global_resonances() -> bool:
 	var run := RUN_SCENE.instantiate() as SurvivalRun
 	run.spawn_interval = 30.0
 	run.resonance_rules = GlobalResonanceRules.new()
+	run.resonance_rules.acquisition_limit = 3
 	run.resonance_rules.echo_initial_chance = 1.0
 	_fixture.add_child(run)
 	run.set_physics_process(false)
@@ -1533,8 +1535,8 @@ func _test_global_resonances() -> bool:
 	build.select(kind.POWER)
 	build.select(kind.EXPANSION)
 	build.select(kind.ECHO)
-	_expect(not build.select(kind.HASTE) and build.occupied_slots() == 3,
-		"a full global build can only upgrade owned Resonances")
+	_expect(not build.select(kind.HASTE) and build.acquired_count() == 3,
+		"an optional acquisition limit allows only owned Resonance upgrades once full")
 	var player := run.get_node("World/Player") as PlayerController
 	var slash := player.slash_skill
 	var orbit := player.get_node("OrbitingBlade") as SkillRuntime
@@ -1580,7 +1582,7 @@ func _test_global_resonances() -> bool:
 	slash.global_resonances = haste
 	slash.attack_cooldown.stop()
 	slash.activate(attacks, player.global_position, Vector3.BACK)
-	_expect(is_equal_approx(slash.attack_cooldown.wait_time, 1.0 / (0.765 * 1.15))
+	_expect(is_equal_approx(slash.attack_cooldown.wait_time, 1.0 / (0.765 * 1.20))
 		and orbit.attack_cooldown.is_stopped(),
 		"Haste reduces the activation-based Slash cooldown while Orbiting Blade is still active")
 	return true
@@ -1597,15 +1599,104 @@ func _test_global_resonance_rewards() -> bool:
 		"guaranteed Resonance drop uses the same menu with three distinct offers")
 	run._on_aether_absorbed(9)
 	run._reward_buttons[0].pressed.emit()
-	_expect(paused and run.global_resonances.occupied_slots() == 1
+	_expect(paused and run.global_resonances.acquired_count() == 1
 		and run.progression.pending_rewards == 1 and run._resonance_choices.is_empty(),
 		"Resonance selection preserves the pending character reward")
 	run._reward_buttons[0].pressed.emit()
 	_expect(not paused and run.progression.pending_rewards == 0, "the shared menu resumes after both rewards")
 	run.request_restart()
 	await _settle_overlaps()
-	_expect(run.global_resonances.occupied_slots() == 0 and run._pending_resonance_rewards == 0,
+	_expect(run.global_resonances.acquired_count() == 0 and run._pending_resonance_rewards == 0,
 		"restart clears the global build and pending orb rewards")
+	return true
+
+
+func _test_maximum_resonance_build() -> bool:
+	var run := RUN_SCENE.instantiate() as SurvivalRun
+	run.spawn_interval = 30.0
+	_fixture.add_child(run)
+	run.set_physics_process(false)
+	var build := run.global_resonances
+	var rules := build.rules
+	var kinds := [GlobalResonanceRules.Kind.POWER, GlobalResonanceRules.Kind.EXPANSION,
+		GlobalResonanceRules.Kind.HASTE, GlobalResonanceRules.Kind.ECHO]
+	for kind in kinds:
+		build.select(kind)
+	for upgrade in range(99):
+		build.select(kinds[0])
+	_expect(build.acquired_count() == 4 and build.level_of(kinds[0]) == 100
+		and build.level_of(kinds[1]) == 1 and not build.select(kinds[0]),
+		"unlimited acquisition allows all four Resonances and caps their levels independently")
+	for kind in kinds.slice(1):
+		for upgrade in range(99):
+			build.select(kind)
+	_expect(build.valid_choices().is_empty() and build.level_of(kinds[3]) == 100,
+		"every Resonance can reach level 100 in the same run")
+	_expect(is_equal_approx(rules.power_multiplier(100), 11.4)
+		and is_equal_approx(rules.expansion_multiplier(100), 11.15)
+		and is_equal_approx(rules.haste_multiplier(100), 11.1)
+		and is_equal_approx(rules.echo_chance(55), 0.825)
+		and rules.echo_chance(100) == 1.0 and rules.echo_chance(120) == 1.0,
+		"max-level scaling and the late Echo interpolation match the experimental targets")
+	run._on_resonance_absorbed(1)
+	await _settle_overlaps()
+	_expect(not paused and not run._reward_menu.visible and run._pending_resonance_rewards == 0,
+		"a fully leveled build clears an exhausted orb reward without pausing")
+
+	var player := run.get_node("World/Player") as PlayerController
+	var slash := player.slash_skill
+	var orbit := player.get_node("OrbitingBlade") as SkillRuntime
+	var attacks := run.get_node("World/Attacks") as Node3D
+	slash.level = 50
+	orbit.level = 50
+	slash.original_activations = 2
+	orbit.original_activations = 2
+	var wave := slash.activate(attacks, player.global_position, Vector3.FORWARD) as SlashAttack
+	var group := orbit.activate(attacks, player.global_position, Vector3.ZERO) as OrbitingBladeGroup
+	if wave == null or group == null:
+		return false
+	var mesh := (wave.get_node("Visuals/SlashMesh") as MeshInstance3D).mesh as PlaneMesh
+	var blade := group.get_child(0) as HitboxComponent
+	var radial := blade.get_node("CollisionShape3D") as CollisionShape3D
+	_expect(is_equal_approx(wave.damage, 259.0 * 11.4)
+		and is_equal_approx(wave.max_travel_distance, 1.44 * 2.47 * 11.15)
+		and is_equal_approx(mesh.size.x, wave.outer_radius * 2.0)
+		and is_equal_approx(slash.attack_cooldown.wait_time, 1.0 / (1.485 * 11.1)),
+		"Power, Expansion and Haste apply together to the real Slash without losing visual coverage")
+	_expect(group.get_child_count() == 10 and is_equal_approx(group._damage, 211.0 * 11.4)
+		and is_equal_approx(group._remaining, 3.0) and orbit.attack_cooldown.is_stopped()
+		and is_equal_approx((radial.shape as BoxShape3D).size.z, 2.0 * 11.15 + 0.585)
+		and is_equal_approx((blade.get_node("Visuals/Edge") as MeshInstance3D).get_aabb().size.y, 0.79),
+		"the max-level orbit stretches only the radial collision and preserves duration and sword size")
+	paused = true
+	await create_timer(0.2).timeout
+	_expect(attacks.get_child_count() == 2, "pending high-level Echo activations freeze during pause")
+	paused = false
+	await create_timer(0.3).timeout
+	var echoed_wave: SlashAttack
+	var echoed_orbit: OrbitingBladeGroup
+	for attack in attacks.get_children():
+		if attack.get_meta(&"echoed", false):
+			if attack is SlashAttack:
+				echoed_wave = attack
+			elif attack is OrbitingBladeGroup:
+				echoed_orbit = attack
+	_expect(attacks.get_child_count() == 4 and echoed_wave != null and echoed_orbit != null
+		and is_equal_approx(echoed_wave.damage, wave.damage)
+		and is_equal_approx(echoed_wave.max_travel_distance, wave.max_travel_distance)
+		and echoed_orbit.get_child_count() == 10 and is_equal_approx(echoed_orbit._damage, group._damage)
+		and slash.original_activations == 3 and orbit.original_activations == 3,
+		"guaranteed Echo duplicates both empowered attacks once without incrementing Power")
+	slash.activate(attacks, player.global_position, Vector3.BACK)
+	var health := player.get_node("HealthComponent") as HealthComponent
+	health.take_damage(health.max_health)
+	await create_timer(0.2).timeout
+	_expect(attacks.get_child_count() == 0 and slash._echo_timers.is_empty(),
+		"death clears the large live attacks and cancels pending Echo")
+	run.request_restart()
+	await _settle_overlaps()
+	_expect(not is_instance_valid(attacks) and run.global_resonances.acquired_count() == 0,
+		"restart clears the max-level build and old attack ownership")
 	return true
 
 
@@ -1628,12 +1719,12 @@ func _test_build_overview() -> bool:
 	_expect(paused and overview.visible and run.survival_time == before,
 		"Tab opens the overview and freezes active run time")
 	_expect(overview._sections.size() == 3 and overview.skill_icons.size() == 1
-		and is_equal_approx(player.slash_skill.resolved_stats()[SkillDefinition.Stat.COOLDOWN], (1.0 / 0.75) / 1.15),
+		and is_equal_approx(player.slash_skill.resolved_stats()[SkillDefinition.Stat.COOLDOWN], (1.0 / 0.75) / 1.20),
 		"overview has three sections, one acquired icon and access to resolved Haste cooldown")
 	var skill_labels := PackedStringArray()
 	for node in overview._sections[1].find_children("*", "Label", true, false):
 		skill_labels.append((node as Label).text)
-	_expect("1.16 s  (1.33 s before Resonances)" in skill_labels and "1.24 m" in skill_labels
+	_expect("1.11 s  (1.33 s before Resonances)" in skill_labels and "1.24 m" in skill_labels
 		and "1.44 m" in skill_labels,
 		"the skill tab shows the effective cooldown and resolved Slash geometry and travel")
 	overview._input(tab)

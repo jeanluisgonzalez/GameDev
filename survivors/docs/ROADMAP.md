@@ -19,7 +19,7 @@ Scope follows the [game design](GAME_DESIGN.md). Follow the technical developmen
 
 ## Proposed sequence after WP-08
 
-1. **WP-09 · Global Resonances.** Run-owned Power, Expansion, Haste, and Echo with collectible drops and independent reward progression. The Character & Build overview exposes flat skill progression and resolved effects. Skeleton Mage adds ranged combat and a guaranteed experimental Resonance drop. Pending playtesting and integration.
+1. **WP-09 · Global Resonances.** Run-owned Power, Expansion, Haste, and Echo with collectible drops and independent reward progression. The Character & Build overview exposes flat skill progression and resolved effects. Skeleton Mage adds ranged combat and a guaranteed experimental Resonance drop. Unlimited acquisition and level-100 Resonances are configured for temporary stress playtesting, with headless and Forward+ results in the architecture notes. Pending playtesting and integration.
 2. **Game feel and validation.** Playtest skill combinations, distinct builds, readability, and power growth. Keep difficulty independent of build strength and tune commercial balance after gameplay validation.
 
 ## Technical debt

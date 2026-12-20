@@ -52,14 +52,16 @@ The repository's experimental Aether requirement multiplier is 1.0. Lower it in 
 
 ## Experimental global Resonances
 
-- Skeleton Minions have a 1% chance to drop a violet Resonance crystal. Mages have a temporary 100% chance to accelerate playtesting. Both still drop one Aether. Collecting a crystal offers up to three choices. The run holds up to three Resonances, each capped at level 10. Character level-ups continue to grant skills and skill levels.
-- **Power** empowers every third original activation of each skill. Its damage multiplier grows from ×1.5 to ×2.4. **Expansion** multiplies Slash dimensions and travel range or Orbiting Blade radius after skill levels resolve. Its bonus starts at +25%, then gains 10 percentage points per level, reaching +115% at level 10. Expanded blades sweep a rotating radial strip toward the outer edge with their original sword size. **Haste** adds 15% activation frequency per level.
-- **Echo** provides a 20% to 65% chance to repeat an activation after 0.12 seconds, with a five-percentage-point increase per level. The repeat inherits the original stats and Power bonus and leaves the normal cooldown and Power counter alone.
+- Skeleton Minions have a 1% chance to drop a violet Resonance crystal. Mages have a temporary 100% chance to accelerate playtesting. Both still drop one Aether. Collecting a crystal offers up to three choices. The experimental setup allows every Resonance to be equipped simultaneously and leveled separately to 100 in one run. The optional acquisition limit and each level cap are configurable. Character level-ups continue to grant skills and skill levels.
+- **Power** empowers every third original activation of each skill. Its damage multiplier starts at ×1.5 and gains 0.1 per level up to ×11.4 at level 100.
+- **Expansion** multiplies Slash dimensions and travel range or Orbiting Blade radius after skill levels resolve. Its bonus starts at +25% and gains 10 percentage points per level up to +1,015% at level 100. Expanded blades sweep a rotating radial strip toward the outer edge with their original sword size.
+- **Haste** starts at +20% activation frequency and gains 10 percentage points per level up to +1,010% at level 100. For Orbiting Blade it affects only the cooldown after the 3-second active phase.
+- **Echo** has a 20% repeat chance at level 1 and gains five percentage points per level through level 10, where it reaches 65%. It then rises linearly to 100% at level 100. A repeat occurs after 0.12 seconds and inherits the original resolved stats, count and Power bonus. Each repeat leaves the normal cooldown and Power counter alone and cannot roll its own Echo.
 - Echo can overlap the original Orbiting Blade group and each group tracks hits independently. The original group alone controls when the next normal activation becomes available. The provisional technical ceiling is 24 simultaneous groups per runtime.
 
 ## Character and build overview
 
-The combat HUD shows health, Dodge readiness, run time, defeated enemies, Aether progression, and an icon and cooldown indicator for each acquired skill. Tab opens the paused Character & Build overview. Tab, Escape, or the Close button returns to combat or to a pending reward. The Character, Skills, and Resonances tabs show detailed run stats, resolved skill values, and the current Resonance build.
+The combat HUD shows health, Dodge readiness, run time, defeated enemies, Aether progression, and an icon and cooldown indicator for each acquired skill. Tab opens the paused Character & Build overview. Tab, Escape, or the Close button returns to combat or to a pending reward. The Character, Skills, and Resonances tabs show detailed run stats, resolved skill values, and the current Resonance build. The scrollable Resonances tab shows the current and next-level effects for each acquired Resonance.
 
 ## Art direction
 

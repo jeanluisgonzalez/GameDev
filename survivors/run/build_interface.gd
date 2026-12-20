@@ -176,7 +176,7 @@ func open(player: PlayerController, health: HealthComponent, progression: Aether
 		if skill.level > 0:
 			_add_skill(_sections[1], skill)
 	var resonance := _sections[2]
-	_row(resonance, "Slots occupied", "%d / %d" % [build.occupied_slots(), build.rules.slot_count])
+	_row(resonance, "Resonance loadout", build.describe_acquired_count())
 	var catalog := build.rules.catalog()
 	for kind in range(catalog.size()):
 		var level := build.level_of(kind)
@@ -185,6 +185,12 @@ func open(player: PlayerController, health: HealthComponent, progression: Aether
 			var effect := _label(build.rules.describe(kind, level), 15, PALE)
 			effect.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			resonance.add_child(effect)
+			if level < catalog[kind].maximum_level:
+				var next := _label("Lv %d  ·  %s" % [level + 1, build.rules.describe(kind, level + 1)], 14, MUTED)
+				next.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				resonance.add_child(next)
+			else:
+				resonance.add_child(_label("Max level", 14, MUTED))
 	_tabs.current_tab = 0
 	show()
 

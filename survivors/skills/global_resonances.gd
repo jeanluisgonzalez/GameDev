@@ -6,12 +6,18 @@ var rng := RandomNumberGenerator.new()
 
 
 func _init(config: GlobalResonanceRules) -> void:
-	super(config.catalog(), config.slot_count)
+	super(config.catalog(), config.acquisition_limit)
 	rules = config
 
 
-func occupied_slots() -> int:
+func acquired_count() -> int:
 	return _levels.size()
+
+
+func describe_acquired_count() -> String:
+	if _slot_count == 0:
+		return "%d acquired · Unlimited" % acquired_count()
+	return "%d / %d acquired" % [acquired_count(), _slot_count]
 
 
 func empowers(activation: int) -> bool:
@@ -24,7 +30,7 @@ func apply(stats: Dictionary[SkillDefinition.Stat, float], activation: int) -> v
 	for stat in [SkillDefinition.Stat.SIZE, SkillDefinition.Stat.TRAVEL_RANGE, SkillDefinition.Stat.ORBIT_RADIUS]:
 		if stats.has(stat):
 			stats[stat] *= expansion
-	stats[SkillDefinition.Stat.COOLDOWN] /= 1.0 + level_of(GlobalResonanceRules.Kind.HASTE) * rules.haste_per_level
+	stats[SkillDefinition.Stat.COOLDOWN] /= rules.haste_multiplier(level_of(GlobalResonanceRules.Kind.HASTE))
 	if empowers(activation):
 		stats[SkillDefinition.Stat.DAMAGE] *= rules.power_multiplier(level_of(GlobalResonanceRules.Kind.POWER))
 

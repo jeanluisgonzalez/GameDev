@@ -17,9 +17,10 @@ func level_of(kind: int) -> int:
 
 func valid_choices() -> Array[int]:
 	var choices: Array[int] = []
+	var can_acquire := _slot_count == 0 or _levels.size() < _slot_count
 	for kind in range(_catalog.size()):
 		var level := level_of(kind)
-		if level < _catalog[kind].maximum_level and (level > 0 or _levels.size() < _slot_count):
+		if level < _catalog[kind].maximum_level and (level > 0 or can_acquire):
 			choices.append(kind)
 	return choices
 
