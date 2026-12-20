@@ -80,6 +80,8 @@ Keep progression values, modifiers, and scaling curves configurable. Difficulty 
 
 ## Validation
 
+WP-09 passed owner playtesting and was approved for integration with the implemented skill progression, global Resonances, Character & Build overview, and Skeleton Mage. Unlimited Resonance acquisition, the level-100 caps, and the Mage's guaranteed crystal drop are approved experimental settings.
+
 Playtests should establish whether movement responds promptly, skills and Dodge work well together, reward choices matter, and power growth is perceptible. Repeated runs should reveal meaningful build choices and remain readable and performant at representative loads.
 
 ## Deferred

@@ -68,4 +68,8 @@ The level-100 WP-09 fixture runs with `godot_console --headless --path . --fixed
 
 The same fixture with Forward+ on a Radeon RX 6600 at 1060 × 640 and VSync disabled measured p95 engine tick times of 6.19, 8.25, and 14.12 ms at 30, 75, and 150 enemies. The 150-enemy peak was 15.84 ms. These are wall times between fixed-step physics callbacks with rendering enabled. Results at higher resolutions and on other hardware remain open.
 
+The final clean-snapshot headless rerun measured p95 times of 2.77, 4.74, and 9.77 ms at the same populations, with a 15.27 ms peak at 150 enemies. It reproduced the peak attack counts and the 15.00 originals per second held Slash cadence.
+
+At maximum tested Haste the resolved Slash cooldown is about 60.7 ms. Held input checks readiness once per physics tick, so at 60 Hz the measured cadence is one original every four ticks, about 66.7 ms. The Skills overview reports the resolved cooldown. The owner passed WP-09 playtesting and approved this experimental build for integration.
+
 Begin with direct pursuit, CharacterBody3D, simple shapes and narrow masks, target queries when needed, bounded lifetimes, shared meshes and materials, and lightweight animations. Separate headless simulation measurements from graphical frame times. Measure steady loads, bursts, and cleanup before considering pooling, MultiMesh, spatial partitioning, centralized processing, or reduced AI tick rates. ECS, multithreading, and native extensions are deferred.

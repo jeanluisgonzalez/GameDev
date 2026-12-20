@@ -16,11 +16,11 @@ Scope follows the [game design](GAME_DESIGN.md). Follow the technical developmen
 | WP-06 · Skill Runtime Foundation | Separate activation, cooldown, per-skill Resonances, and attack execution using the existing Slash. | Complete. The project owner approved integration. All 189 regression assertions and four smoke runs passed, including independent cooldown and acquired-level checks for two runtimes. |
 | WP-07 · Orbiting Blade | Equip an automatic, weapon-independent skill alongside Slash. Support independent cooldown, repeat hits, multiple blades, and continuous uptime. | Complete. All 207 combat assertions and both integration smoke checks passed. The project owner approved the radial blade orientation and hitbox after playtesting. |
 | WP-08 · Skill Acquisition & Progression | Use Aether level-up rewards to acquire and upgrade independently leveled skills. Expand Slash scaling, grow enemy hordes by active run time, and improve Slash readability with a procedural crescent. | Complete. The project owner approved skill acquisition, rewards, both skills, Slash visuals and scaling, and progressive spawning. A clean snapshot passed all 231 combat assertions, 28 script compile checks, and four smoke checks. Progression and spawn values remain experimental. |
+| WP-09 · Global Resonances | Run-owned Resonance rewards, flat skill progression, Character & Build overview, and ranged Skeleton Mage combat. | Complete. Owner playtesting passed and integration was approved. The clean snapshot passed 281 combat assertions, 37 script compile checks, and four smoke checks. Unlimited simultaneous Resonances, level-100 caps, and the guaranteed Mage drop remain experimental. See the [architecture performance notes](ARCHITECTURE.md#preliminary-performance-strategy) for stress results and physics-tick cadence. |
 
-## Proposed sequence after WP-08
+## Proposed sequence after WP-09
 
-1. **WP-09 · Global Resonances.** Run-owned Power, Expansion, Haste, and Echo with collectible drops and independent reward progression. The Character & Build overview exposes flat skill progression and resolved effects. Skeleton Mage adds ranged combat and a guaranteed experimental Resonance drop. Unlimited acquisition and level-100 Resonances are configured for temporary stress playtesting, with headless and Forward+ results in the architecture notes. Pending playtesting and integration.
-2. **Game feel and validation.** Playtest skill combinations, distinct builds, readability, and power growth. Keep difficulty independent of build strength and tune commercial balance after gameplay validation.
+- **Game feel and validation.** Playtest skill combinations, distinct builds, readability, and power growth. Keep difficulty independent of build strength and tune commercial balance after gameplay validation.
 
 ## Technical debt
 
