@@ -12,11 +12,14 @@ func _ready() -> void:
 	slash_mesh.mesh = mesh
 	slash_mesh.position.y = slash.hit_height * 0.5
 	material.set_shader_parameter("arc_degrees", slash.arc_degrees)
+	material.set_shader_parameter("arc_segments", float(SlashAttack.ARC_SEGMENTS))
 	material.set_shader_parameter("inner_radius", slash.inner_radius)
 	material.set_shader_parameter("outer_radius", slash.outer_radius)
 	material.set_shader_parameter("opacity", 1.0)
+	material.set_shader_parameter("phase", 0.0)
 
-	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	var tween := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).set_parallel()
 	var fade := minf(slash.fade_duration, slash.visual_lifetime)
+	tween.tween_property(material, "shader_parameter/phase", 1.0, slash.visual_lifetime)
 	var opacity_tween := tween.tween_property(material, "shader_parameter/opacity", 0.0, fade)
-	opacity_tween.set_delay(slash.visual_lifetime - fade)
+	opacity_tween.set_delay(slash.visual_lifetime - fade).set_trans(Tween.TRANS_SINE)

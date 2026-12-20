@@ -502,8 +502,15 @@ func _test_slash_fade_and_damage_window() -> bool:
 	var mesh := slash.get_node("Visuals/SlashMesh") as MeshInstance3D
 	var material := mesh.material_override as ShaderMaterial
 	var opacity: float = material.get_shader_parameter("opacity")
+	var phase: float = material.get_shader_parameter("phase")
 	_expect(not slash.hitbox.monitoring and opacity > 0.0 and opacity < 1.0,
 		"visible slash gradually fades after the damage window closes")
+	var second := SLASH_SCENE.instantiate() as SlashAttack
+	second.spawn(_fixture, Vector3.RIGHT * 10.0, Vector3.BACK)
+	var second_material := (second.get_node("Visuals/SlashMesh") as MeshInstance3D).material_override as ShaderMaterial
+	_expect(phase > 0.0 and phase < 1.0 and second_material != material
+		and second_material.get_shader_parameter("phase") == 0.0,
+		"overlapping waves keep independent shader motion and fade state")
 	_expect(slash.global_position.is_equal_approx(Vector3.BACK * 0.4)
 		and slash.hitbox.global_position.is_equal_approx(mesh.global_position - Vector3.UP * slash.hit_height * 0.5),
 		"explicit travel cap holds and the visual and hitbox stay aligned")

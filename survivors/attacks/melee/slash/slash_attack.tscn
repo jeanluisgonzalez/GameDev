@@ -8,10 +8,12 @@
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_jnuck"]
 render_priority = 0
 shader = ExtResource("2_qkmsx")
-shader_parameter/slash_color = Color(0.74, 0.87, 0.98, 1)
-shader_parameter/base_opacity = 0.62
-shader_parameter/edge_intensity = 0.95
-shader_parameter/trail_intensity = 0.34
+shader_parameter/slash_color = Color(0.83, 0.70, 0.48, 1)
+shader_parameter/edge_color = Color(1, 0.96, 0.83, 1)
+shader_parameter/base_opacity = 0.76
+shader_parameter/edge_intensity = 0.98
+shader_parameter/trail_intensity = 0.35
+shader_parameter/spark_intensity = 0.22
 shader_parameter/opacity = 1.0
 
 [sub_resource type="PlaneMesh" id="WindSheet"]
