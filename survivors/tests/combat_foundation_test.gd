@@ -980,9 +980,12 @@ func _test_orbiting_blade() -> bool:
 		"Orbiting Blade activates without starting cooldown and blocks another original")
 	if group == null:
 		return true
-	_expect(group.get_child_count() == 2 and
-		(group.get_child(0).position + group.get_child(1).position).slide(Vector3.UP).is_zero_approx(),
-		"two blades are evenly spaced around the player")
+	var inner := group.get_child(0) as Node3D
+	var outer := group.get_child(1) as Node3D
+	_expect(group.get_child_count() == 2
+		and is_equal_approx(inner.position.slide(Vector3.UP).length(), 1.0)
+		and is_equal_approx(outer.position.slide(Vector3.UP).length(), 2.0),
+		"two blades have distinct concentric radii while the outer orbit stays at base range")
 	_expect(health.current_health == 85.0, "orbital contact deals damage once before the hit interval elapses")
 	var slash := player.slash_skill.activate(attacks, player.global_position, Vector3.FORWARD)
 	_expect(slash != null and not player.slash_skill.attack_cooldown.is_stopped()
@@ -1017,6 +1020,13 @@ func _test_orbiting_blade_continuity() -> bool:
 	_expect(group != null, "uptime fixture starts an orbital group")
 	if group == null:
 		return true
+	var inner_start: float = group.get_child(0).rotation.y
+	var outer_start: float = group.get_child(1).rotation.y
+	await _settle_overlaps()
+	var inner_turn := angle_difference(inner_start, group.get_child(0).rotation.y)
+	var outer_turn := angle_difference(outer_start, group.get_child(1).rotation.y)
+	_expect(inner_turn < 0.0 and outer_turn > 0.0 and is_equal_approx(-inner_turn, outer_turn),
+		"adjacent layers rotate clockwise and counterclockwise at equal resolved speed")
 	var start := player.position
 	Input.action_press(&"move_right")
 	var dodged := player.try_dash(Vector2.ZERO)
@@ -1039,7 +1049,7 @@ func _test_orbiting_blade_continuity() -> bool:
 		await create_timer(0.23).timeout
 	_expect(radial_throughout, "both blade tips point outward through a full orbit")
 
-	var blade := group.get_child(0) as Node3D
+	var blade := group.get_child(1) as Node3D
 	var collider := blade.get_node("CollisionShape3D") as CollisionShape3D
 	var box := collider.shape as BoxShape3D
 	var edge := blade.get_node("Visuals/Sword") as MeshInstance3D
@@ -1049,11 +1059,12 @@ func _test_orbiting_blade_continuity() -> bool:
 		and is_equal_approx(box.size.z, edge.get_aabb().size.z * edge.scale.z),
 		"damage footprint matches the cutting blade on the gameplay plane")
 	_expect(trail.get_aabb().position.x < 0.0 and trail.get_aabb().position.z > 0.7
-		and trail.mesh == group.get_child(1).get_node("Visuals/Trail").mesh,
-		"trail tapers behind the tangential cutting motion")
+		and trail.mesh == group.get_child(0).get_node("Visuals/Trail").mesh
+		and trail.scale.x > 0.0 and group.get_child(0).get_node("Visuals/Trail").scale.x < 0.0,
+		"opposing trails reuse geometry and taper behind each blade")
 	var vortex := blade.get_node("Visuals/Vortex") as MeshInstance3D
 	_expect(vortex.mesh != null and vortex.get_instance_shader_parameter(&"ribbon_count") == 2.0
-		and group.get_child(1).get_node("Visuals/Vortex").mesh == null,
+		and group.get_child(0).get_node("Visuals/Vortex").mesh == null,
 		"two blades share one decorative two-ribbon vortex")
 	var pose := blade.position
 	var cooldown := skill.attack_cooldown.time_left
@@ -1670,7 +1681,7 @@ func _test_maximum_resonance_build() -> bool:
 	if wave == null or group == null:
 		return false
 	var mesh := (wave.get_node("Visuals/SlashMesh") as MeshInstance3D).mesh as PlaneMesh
-	var blade := group.get_child(0) as HitboxComponent
+	var blade := group.get_child(group.get_child_count() - 1) as HitboxComponent
 	var radial := blade.get_node("CollisionShape3D") as CollisionShape3D
 	var box := radial.shape as BoxShape3D
 	var energy_sword := blade.get_node("Visuals/Sword") as MeshInstance3D
@@ -1691,9 +1702,23 @@ func _test_maximum_resonance_build() -> bool:
 		and energy_sword.get_instance_shader_parameter(&"energy_color") == Color("#ffc468"),
 		"max Expansion aligns the empowered sword with the inner sweep and preserves its outer edge and timing")
 	_expect(vortex.mesh != null and vortex.get_instance_shader_parameter(&"ribbon_count") == 3.0
-		and is_equal_approx(vortex.scale.x, group._radius + 0.585)
+		and is_equal_approx(absf(vortex.scale.x), group._radius + 0.585)
 		and is_zero_approx(vortex.get_instance_shader_parameter(&"inner_ratio")),
 		"advanced blades share a three-ribbon vortex bounded by the resolved sweep")
+	var previous_radius := 0.0
+	var ordered := true
+	for child in group.get_children():
+		var layer := child as HitboxComponent
+		var layer_radius := layer.position.slide(Vector3.UP).length()
+		var collider := layer.get_node("CollisionShape3D") as CollisionShape3D
+		var layer_box := collider.shape as BoxShape3D
+		ordered = ordered and layer_radius > previous_radius and (
+			is_equal_approx(layer_radius + collider.position.z - layer_box.size.z * 0.5, 0.0)
+			and layer_radius + collider.position.z + layer_box.size.z * 0.5 <= group._radius + 0.586)
+		previous_radius = layer_radius
+	_expect(ordered and is_equal_approx(group.get_child(0).position.slide(Vector3.UP).length(), group._radius * 0.5)
+		and is_equal_approx(previous_radius, group._radius),
+		"ten distinct expanded layers each sweep inward and none exceeds the preserved outer boundary")
 	paused = true
 	await create_timer(0.2).timeout
 	_expect(attacks.get_child_count() == 2, "pending high-level Echo activations freeze during pause")
@@ -1711,6 +1736,7 @@ func _test_maximum_resonance_build() -> bool:
 		and is_equal_approx(echoed_wave.damage, wave.damage)
 		and is_equal_approx(echoed_wave.max_travel_distance, wave.max_travel_distance)
 		and echoed_orbit.get_child_count() == 10 and is_equal_approx(echoed_orbit._damage, group._damage)
+		and absf(angle_difference(group.outer_angle(), echoed_orbit.outer_angle())) > 0.3
 		and slash.original_activations == 3 and orbit.original_activations == 3,
 		"guaranteed Echo duplicates both empowered attacks once without incrementing Power")
 	slash.activate(attacks, player.global_position, Vector3.BACK)

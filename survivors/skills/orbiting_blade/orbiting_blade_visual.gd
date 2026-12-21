@@ -5,7 +5,7 @@ static var _vortex_mesh: ImmediateMesh
 
 
 func configure(radius: float, width: float, inner_edge: float, outer_edge: float,
-		empowered: bool, echoed: bool, blade_count: int, leads_group: bool) -> void:
+		empowered: bool, echoed: bool, blade_count: int, leads_group: bool, direction: float) -> void:
 	var sword := $Sword as MeshInstance3D
 	sword.position.z = (inner_edge + outer_edge) * 0.5
 	sword.scale = Vector3(width, 1.0, outer_edge - inner_edge)
@@ -21,7 +21,7 @@ func configure(radius: float, width: float, inner_edge: float, outer_edge: float
 	trail.mesh = _wake_mesh
 	var outer_radius := radius + outer_edge
 	trail.position.z = -radius
-	trail.scale = Vector3(outer_radius, 1.0, outer_radius)
+	trail.scale = Vector3(outer_radius * direction, 1.0, outer_radius)
 	trail.set_instance_shader_parameter(&"is_trail", true)
 	var trail_color := Color("#b69aff") if echoed else color
 	trail.set_instance_shader_parameter(&"energy_color", trail_color)
@@ -35,7 +35,7 @@ func configure(radius: float, width: float, inner_edge: float, outer_edge: float
 		_vortex_mesh = _create_vortex()
 	vortex.mesh = _vortex_mesh
 	vortex.position.z = -radius
-	vortex.scale = Vector3(outer_radius, 1.0, outer_radius)
+	vortex.scale = Vector3(outer_radius * direction, 1.0, outer_radius)
 	vortex.set_instance_shader_parameter(&"inner_ratio", clampf((radius + inner_edge) / outer_radius, 0.0, 1.0))
 	vortex.set_instance_shader_parameter(&"blade_count", float(blade_count))
 	vortex.set_instance_shader_parameter(&"ribbon_count", 3.0 if blade_count >= 6 else 2.0)
