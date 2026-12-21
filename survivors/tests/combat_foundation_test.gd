@@ -1051,6 +1051,10 @@ func _test_orbiting_blade_continuity() -> bool:
 	_expect(trail.get_aabb().position.x < 0.0 and trail.get_aabb().position.z > 0.7
 		and trail.mesh == group.get_child(1).get_node("Visuals/Trail").mesh,
 		"trail tapers behind the tangential cutting motion")
+	var vortex := blade.get_node("Visuals/Vortex") as MeshInstance3D
+	_expect(vortex.mesh != null and vortex.get_instance_shader_parameter(&"ribbon_count") == 2.0
+		and group.get_child(1).get_node("Visuals/Vortex").mesh == null,
+		"two blades share one decorative two-ribbon vortex")
 	var pose := blade.position
 	var cooldown := skill.attack_cooldown.time_left
 	paused = true
@@ -1564,6 +1568,11 @@ func _test_global_resonances() -> bool:
 	_expect(orbit_group != null and orbit.original_activations == 1 and orbit_group._damage == 15.0
 		and is_equal_approx(orbit_group._radius, 2.5),
 		"newly acquired Orbiting Blade inherits Expansion and keeps its own Power counter")
+	if orbit_group != null:
+		var visual := orbit_group.get_child(0).get_node("Visuals")
+		_expect(visual.get_node("Vortex").mesh == null
+			and is_equal_approx(visual.get_node("Trail").get_instance_shader_parameter(&"trail_span"), 0.42),
+			"a single blade uses a short wake without extra ribbons")
 	await _settle_overlaps()
 	_expect(near_target.current_health == 85.0 and opposite_target.current_health == 100.0,
 		"expanded radial strip damages inside the orbit without becoming an aura")
@@ -1665,6 +1674,7 @@ func _test_maximum_resonance_build() -> bool:
 	var radial := blade.get_node("CollisionShape3D") as CollisionShape3D
 	var box := radial.shape as BoxShape3D
 	var energy_sword := blade.get_node("Visuals/Sword") as MeshInstance3D
+	var vortex := blade.get_node("Visuals/Vortex") as MeshInstance3D
 	_expect(is_equal_approx(wave.damage, 259.0 * 11.4)
 		and is_equal_approx(wave.max_travel_distance, 1.44 * 2.47 * 11.15)
 		and is_equal_approx(mesh.size.x, wave.outer_radius * 2.0)
@@ -1680,6 +1690,10 @@ func _test_maximum_resonance_build() -> bool:
 		and is_equal_approx(energy_sword.scale.x, box.size.x)
 		and energy_sword.get_instance_shader_parameter(&"energy_color") == Color("#ffc468"),
 		"max Expansion aligns the empowered sword with the inner sweep and preserves its outer edge and timing")
+	_expect(vortex.mesh != null and vortex.get_instance_shader_parameter(&"ribbon_count") == 3.0
+		and is_equal_approx(vortex.scale.x, group._radius + 0.585)
+		and is_zero_approx(vortex.get_instance_shader_parameter(&"inner_ratio")),
+		"advanced blades share a three-ribbon vortex bounded by the resolved sweep")
 	paused = true
 	await create_timer(0.2).timeout
 	_expect(attacks.get_child_count() == 2, "pending high-level Echo activations freeze during pause")

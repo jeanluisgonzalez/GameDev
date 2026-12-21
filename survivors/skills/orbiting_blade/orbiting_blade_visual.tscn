@@ -2,12 +2,16 @@
 
 [ext_resource type="Script" path="res://skills/orbiting_blade/orbiting_blade_visual.gd" id="1_visual"]
 [ext_resource type="Shader" path="res://skills/orbiting_blade/aether_sword.gdshader" id="2_shader"]
+[ext_resource type="Shader" path="res://skills/orbiting_blade/aether_vortex.gdshader" id="3_vortex"]
 
 [sub_resource type="ShaderMaterial" id="Energy"]
 shader = ExtResource("2_shader")
 
 [sub_resource type="PlaneMesh" id="SwordPlane"]
 size = Vector2(1, 1)
+
+[sub_resource type="ShaderMaterial" id="Vortex"]
+shader = ExtResource("3_vortex")
 
 [node name="OrbitingBladeVisual" type="Node3D"]
 script = ExtResource("1_visual")
@@ -21,3 +25,9 @@ material_override = SubResource("Energy")
 position = Vector3(0, -0.035, 0)
 cast_shadow = 0
 material_override = SubResource("Energy")
+
+[node name="Vortex" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.06, 0)
+cast_shadow = 0
+extra_cull_margin = 0.2
+material_override = SubResource("Vortex")

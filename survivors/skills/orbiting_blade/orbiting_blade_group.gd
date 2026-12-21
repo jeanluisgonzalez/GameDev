@@ -41,7 +41,7 @@ func configure(stats: Dictionary[SkillDefinition.Stat, float], phase: float, rad
 		var visuals := blade.get_node_or_null("Visuals")
 		if visuals != null and visuals.has_method(&"configure"):
 			visuals.configure(_radius, box.size.x, inner_edge, outer_edge,
-				get_meta(&"empowered", false), get_meta(&"echoed", false))
+				get_meta(&"empowered", false), get_meta(&"echoed", false), blade_count, index == 0)
 		_blades.append(blade)
 		add_child(blade)
 	_place_blades()
