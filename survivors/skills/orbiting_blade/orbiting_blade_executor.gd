@@ -22,7 +22,7 @@ func execute(
 	group.set_meta(&"empowered", empowered)
 	group.set_meta(&"echoed", echoed)
 	var base_radius := runtime.definition.stat_at_level(SkillDefinition.Stat.ORBIT_RADIUS, runtime.level)
-	var expanded := stats[SkillDefinition.Stat.ORBIT_RADIUS] > base_radius
+	var radius_scale := stats[SkillDefinition.Stat.ORBIT_RADIUS] / maxf(base_radius, 0.001)
 	var phase: float = 0.0 if _active.is_empty() else _active[-1]._angle + _next_phase
 	_next_phase = fposmod(_next_phase + TAU * 0.381966, TAU)
 	_active.append(group)
@@ -30,5 +30,5 @@ func execute(
 	attack_parent.add_child(group)
 	var health := player.get_node("HealthComponent") as HealthComponent
 	health.died.connect(group.queue_free, CONNECT_ONE_SHOT)
-	group.configure(stats, phase, expanded)
+	group.configure(stats, phase, radius_scale)
 	return group

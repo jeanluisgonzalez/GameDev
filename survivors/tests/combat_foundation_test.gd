@@ -1042,13 +1042,14 @@ func _test_orbiting_blade_continuity() -> bool:
 	var blade := group.get_child(0) as Node3D
 	var collider := blade.get_node("CollisionShape3D") as CollisionShape3D
 	var box := collider.shape as BoxShape3D
-	var edge := blade.get_node("Visuals/Edge") as MeshInstance3D
+	var edge := blade.get_node("Visuals/Sword") as MeshInstance3D
 	var trail := blade.get_node("Visuals/Trail") as MeshInstance3D
 	_expect(collider.position.is_equal_approx(edge.position)
-		and is_equal_approx(box.size.x, edge.get_aabb().size.x)
-		and is_equal_approx(box.size.z, edge.get_aabb().size.y),
+		and is_equal_approx(box.size.x, edge.get_aabb().size.x * edge.scale.x)
+		and is_equal_approx(box.size.z, edge.get_aabb().size.z * edge.scale.z),
 		"damage footprint matches the cutting blade on the gameplay plane")
-	_expect(trail.get_aabb().position.x < 0.0,
+	_expect(trail.get_aabb().position.x < 0.0 and trail.get_aabb().position.z > 0.7
+		and trail.mesh == group.get_child(1).get_node("Visuals/Trail").mesh,
 		"trail tapers behind the tangential cutting motion")
 	var pose := blade.position
 	var cooldown := skill.attack_cooldown.time_left
@@ -1208,6 +1209,7 @@ func _test_aether_collection() -> bool:
 	run.enemy_archetypes = [EnemyArchetype.new(SurvivalRun.SKELETON)]
 	run.spawn_interval = 30.0
 	_fixture.add_child(run)
+	run.global_resonances.rng.seed = 2026
 	var world := run.get_node("World") as Node3D
 	var player := world.get_node("Player") as PlayerController
 	var orbs := world.get_node("AetherOrbs") as Node3D
@@ -1260,6 +1262,7 @@ func _test_aether_collection() -> bool:
 
 	var fresh := run.get_node("World") as Node3D
 	var fresh_orbs := fresh.get_node("AetherOrbs") as Node3D
+	run.global_resonances.rng.seed = 2026
 	run._spawn_enemy()
 	var fresh_enemy := fresh.get_node("Enemies").get_child(0) as SkeletonMinion
 	fresh_enemy.health_component.take_damage(20.0)
@@ -1660,6 +1663,8 @@ func _test_maximum_resonance_build() -> bool:
 	var mesh := (wave.get_node("Visuals/SlashMesh") as MeshInstance3D).mesh as PlaneMesh
 	var blade := group.get_child(0) as HitboxComponent
 	var radial := blade.get_node("CollisionShape3D") as CollisionShape3D
+	var box := radial.shape as BoxShape3D
+	var energy_sword := blade.get_node("Visuals/Sword") as MeshInstance3D
 	_expect(is_equal_approx(wave.damage, 259.0 * 11.4)
 		and is_equal_approx(wave.max_travel_distance, 1.44 * 2.47 * 11.15)
 		and is_equal_approx(mesh.size.x, wave.outer_radius * 2.0)
@@ -1667,9 +1672,14 @@ func _test_maximum_resonance_build() -> bool:
 		"Power, Expansion and Haste apply together to the real Slash without losing visual coverage")
 	_expect(group.get_child_count() == 10 and is_equal_approx(group._damage, 211.0 * 11.4)
 		and is_equal_approx(group._remaining, 3.0) and orbit.attack_cooldown.is_stopped()
-		and is_equal_approx((radial.shape as BoxShape3D).size.z, 2.0 * 11.15 + 0.585)
-		and is_equal_approx((blade.get_node("Visuals/Edge") as MeshInstance3D).get_aabb().size.y, 0.79),
-		"the max-level orbit stretches only the radial collision and preserves duration and sword size")
+		and is_equal_approx(group._radius + radial.position.z - box.size.z * 0.5, 0.0)
+		and is_equal_approx(group._radius + radial.position.z + box.size.z * 0.5, 2.0 * 11.15 + 0.585)
+		and is_equal_approx(box.size.x, 0.19 * 11.15)
+		and energy_sword.position.is_equal_approx(radial.position)
+		and is_equal_approx(energy_sword.scale.z, box.size.z)
+		and is_equal_approx(energy_sword.scale.x, box.size.x)
+		and energy_sword.get_instance_shader_parameter(&"energy_color") == Color("#ffc468"),
+		"max Expansion aligns the empowered sword with the inner sweep and preserves its outer edge and timing")
 	paused = true
 	await create_timer(0.2).timeout
 	_expect(attacks.get_child_count() == 2, "pending high-level Echo activations freeze during pause")

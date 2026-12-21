@@ -1,47 +1,23 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://skills/orbiting_blade/orbiting_blade_visual.gd" id="1_visual"]
+[ext_resource type="Shader" path="res://skills/orbiting_blade/aether_sword.gdshader" id="2_shader"]
 
-[sub_resource type="StandardMaterial3D" id="Silver"]
-shading_mode = 0
-albedo_color = Color(0.72, 0.9, 1, 1)
+[sub_resource type="ShaderMaterial" id="Energy"]
+shader = ExtResource("2_shader")
 
-[sub_resource type="StandardMaterial3D" id="Guard"]
-albedo_color = Color(0.20, 0.43, 0.56, 1)
-roughness = 0.65
-
-[sub_resource type="PrismMesh" id="Blade"]
-material = SubResource("Silver")
-size = Vector3(0.19, 0.79, 0.055)
-
-[sub_resource type="BoxMesh" id="GuardMesh"]
-material = SubResource("Guard")
-size = Vector3(0.31, 0.085, 0.07)
-
-[sub_resource type="BoxMesh" id="Grip"]
-material = SubResource("Silver")
-size = Vector3(0.065, 0.19, 0.055)
+[sub_resource type="PlaneMesh" id="SwordPlane"]
+size = Vector2(1, 1)
 
 [node name="OrbitingBladeVisual" type="Node3D"]
 script = ExtResource("1_visual")
 
-[node name="Edge" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0, 0.19)
-rotation = Vector3(1.5707963, 0, 0)
+[node name="Sword" type="MeshInstance3D" parent="."]
 cast_shadow = 0
-mesh = SubResource("Blade")
-
-[node name="Guard" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0, -0.18)
-rotation = Vector3(1.5707963, 0, 0)
-cast_shadow = 0
-mesh = SubResource("GuardMesh")
-
-[node name="Grip" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0, -0.31)
-rotation = Vector3(1.5707963, 0, 0)
-cast_shadow = 0
-mesh = SubResource("Grip")
+mesh = SubResource("SwordPlane")
+material_override = SubResource("Energy")
 
 [node name="Trail" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.035, 0)
 cast_shadow = 0
+material_override = SubResource("Energy")

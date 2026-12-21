@@ -17,7 +17,7 @@ var _hit_interval: float
 var _damage: float
 
 
-func configure(stats: Dictionary[SkillDefinition.Stat, float], phase: float, expanded: bool) -> void:
+func configure(stats: Dictionary[SkillDefinition.Stat, float], phase: float, radius_scale: float) -> void:
 	_angle = phase
 	_remaining = stats[SkillDefinition.Stat.DURATION]
 	_radius = stats[SkillDefinition.Stat.ORBIT_RADIUS]
@@ -27,16 +27,21 @@ func configure(stats: Dictionary[SkillDefinition.Stat, float], phase: float, exp
 	var blade_count := int(stats[SkillDefinition.Stat.BLADE_COUNT])
 	for index in range(blade_count):
 		var blade := BLADE.instantiate() as HitboxComponent
-		if expanded:
-			var collision := blade.get_node("CollisionShape3D") as CollisionShape3D
-			var box := collision.shape.duplicate() as BoxShape3D
-			var edge := collision.position.z + box.size.z * 0.5
-			box.size.z = _radius + edge
-			collision.position.z = (edge - _radius) * 0.5
+		var collision := blade.get_node("CollisionShape3D") as CollisionShape3D
+		var box := collision.shape as BoxShape3D
+		var outer_edge := collision.position.z + box.size.z * 0.5
+		var inner_edge := collision.position.z - box.size.z * 0.5
+		if radius_scale > 1.0:
+			box = box.duplicate() as BoxShape3D
+			inner_edge = -_radius
+			box.size.x *= radius_scale
+			box.size.z = outer_edge - inner_edge
+			collision.position.z = (outer_edge + inner_edge) * 0.5
 			collision.shape = box
 		var visuals := blade.get_node_or_null("Visuals")
 		if visuals != null and visuals.has_method(&"configure"):
-			visuals.configure(_radius, expanded, get_meta(&"empowered", false), get_meta(&"echoed", false))
+			visuals.configure(_radius, box.size.x, inner_edge, outer_edge,
+				get_meta(&"empowered", false), get_meta(&"echoed", false))
 		_blades.append(blade)
 		add_child(blade)
 	_place_blades()
