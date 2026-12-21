@@ -17,10 +17,10 @@ Scope follows the [game design](GAME_DESIGN.md). Follow the technical developmen
 | WP-07 · Orbiting Blade | Equip an automatic, weapon-independent skill alongside Slash. Support independent cooldown, repeat hits, multiple blades, and continuous uptime. | Complete. All 207 combat assertions and both integration smoke checks passed. The project owner approved the radial blade orientation and hitbox after playtesting. |
 | WP-08 · Skill Acquisition & Progression | Use Aether level-up rewards to acquire and upgrade independently leveled skills. Expand Slash scaling, grow enemy hordes by active run time, and improve Slash readability with a procedural crescent. | Complete. The project owner approved skill acquisition, rewards, both skills, Slash visuals and scaling, and progressive spawning. A clean snapshot passed all 231 combat assertions, 28 script compile checks, and four smoke checks. Progression and spawn values remain experimental. |
 | WP-09 · Global Resonances | Run-owned Resonance rewards, flat skill progression, Character & Build overview, and ranged Skeleton Mage combat. | Complete. Owner playtesting passed and integration was approved. The clean snapshot passed 281 combat assertions, 37 script compile checks, and four smoke checks. Unlimited simultaneous Resonances, level-100 caps, and the guaranteed Mage drop remain experimental. See the [architecture performance notes](ARCHITECTURE.md#preliminary-performance-strategy) for stress results and physics-tick cadence. |
+| WP-10 · Reaping Axes | Replace Aether Spear with automatic returning axes, the third equipped skill. | Complete. Owner playtesting passed. The clean snapshot passed 295 combat assertions, 41 script compile checks, and four smoke checks. Max-level headless stress exceeded the 60 FPS simulation budget at 75 and 150 enemies. See [architecture performance notes](ARCHITECTURE.md#preliminary-performance-strategy). |
 
-## Proposed sequence after WP-09
+## Proposed sequence after WP-10
 
-- **WP-10 · Reaping Axes.** Replace the Aether Spear concept with automatic returning axes and validate the third equipped skill, Resonance interactions, and high-level projectile load. Pending playtesting and integration.
 - **Game feel and validation.** Playtest skill combinations, distinct builds, readability, and power growth. Keep difficulty independent of build strength and tune commercial balance after gameplay validation.
 
 ## Technical debt
