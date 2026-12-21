@@ -8,13 +8,9 @@
 script = ExtResource("2_definition")
 title = "Orbiting Blade"
 icon_glyph = "◉"
-cooldown_policy = 1
 maximum_level = 50
 flat_bonus_per_level = Dictionary[int, float]({0: 4.0, 6: 0.05})
-milestones = Dictionary[int, PackedVector2Array]({
-3: PackedVector2Array(5, 1, 10, 2, 20, 3, 25, 4, 30, 5, 35, 6, 40, 7, 45, 8, 50, 9)
-})
-maximum_stats = Dictionary[int, float]({3: 12.0, 6: 5.0})
+maximum_stats = Dictionary[int, float]({6: 5.0})
 
 [node name="OrbitingBlade" type="Node" node_paths=PackedStringArray("executor")]
 script = ExtResource("1_runtime")

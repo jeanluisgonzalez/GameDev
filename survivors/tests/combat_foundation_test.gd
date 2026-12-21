@@ -960,130 +960,81 @@ func _test_orbiting_blade() -> bool:
 	var skill := player.get_node("OrbitingBlade") as SkillRuntime
 	skill.level = 1
 	var tuning := skill.definition.duplicate() as OrbitingBladeDefinition
-	_expect(tuning.damage == 15.0 and tuning.cooldown == 5.0 and tuning.duration == 3.0
-		and tuning.blade_count == 1 and tuning.orbital_radius == 2.0
-		and tuning.rotations_per_second == 1.0, "Orbiting Blade uses the approved defaults")
-	_expect(tuning.supports_stat(SkillDefinition.Stat.DAMAGE)
-		and not tuning.supports_stat(SkillDefinition.Stat.SIZE), "Orbiting Blade declares compatible stats")
-	tuning.blade_count = 2
+	_expect(tuning.damage == 15.0 and tuning.cooldown == 3.0 and tuning.duration == 3.0
+		and tuning.orbital_radius == 2.0 and tuning.rotations_per_second == 1.0, "approved orbit defaults")
 	tuning.rotations_per_second = 0.1
 	tuning.hit_interval = 0.15
 	tuning.cooldown = 0.85
 	tuning.duration = 0.43
 	skill.definition = tuning
 	var health := _add_health(100.0)
-	_add_hurtbox(health, player.global_position + Vector3(0.0, 0.0, 2.0), ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(health, player.global_position + Vector3.BACK * 2.0, ENEMY_HURTBOX_LAYER)
 	await create_timer(0.09).timeout
-	var group := attacks.get_child(0) as OrbitingBladeGroup if attacks.get_child_count() else null
-	_expect(group != null and skill.attack_cooldown.is_stopped()
-		and skill.activate(attacks, player.global_position, Vector3.ZERO) == null,
-		"Orbiting Blade activates without starting cooldown and blocks another original")
-	if group == null:
-		return true
-	var inner := group.get_child(0) as Node3D
-	var outer := group.get_child(1) as Node3D
-	_expect(group.get_child_count() == 2
-		and is_equal_approx(inner.position.slide(Vector3.UP).length(), 1.0)
-		and is_equal_approx(outer.position.slide(Vector3.UP).length(), 2.0),
-		"two blades have distinct concentric radii while the outer orbit stays at base range")
-	_expect(health.current_health == 85.0, "orbital contact deals damage once before the hit interval elapses")
-	var slash := player.slash_skill.activate(attacks, player.global_position, Vector3.FORWARD)
-	_expect(slash != null and not player.slash_skill.attack_cooldown.is_stopped()
-		and skill.attack_cooldown.is_stopped(),
-		"Slash activates independently while Orbiting Blade is active")
+	var blade := attacks.get_child(0) as OrbitingBlade if attacks.get_child_count() else null
+	_expect(blade != null and attacks.get_child_count() == 1 and not skill.attack_cooldown.is_stopped(),
+		"one automatic blade starts cooldown immediately")
+	_expect(health.current_health == 85.0, "orbital contact damages once before its hit interval")
 	await create_timer(0.15).timeout
-	_expect(health.current_health <= 70.0, "orbital contact can repeat after the target interval")
+	_expect(health.current_health <= 70.0, "orbital contact can repeat after its hit interval")
 	await create_timer(0.27).timeout
-	_expect(not is_instance_valid(group) and not skill.attack_cooldown.is_stopped(),
-		"the blade group starts its cooldown when it expires")
-	await create_timer(0.88).timeout
-	_expect(attacks.get_child_count() == 1 and attacks.get_child(0) is OrbitingBladeGroup,
-		"a fresh group activates when cooldown becomes ready")
+	_expect(not is_instance_valid(blade) and not skill.attack_cooldown.is_stopped(),
+		"blade expires while the existing cooldown continues")
+	await create_timer(0.43).timeout
+	_expect(attacks.get_child_count() == 1 and attacks.get_child(0) is OrbitingBlade,
+		"cooldown readiness starts the next single blade")
 	return true
 
 
 func _test_orbiting_blade_continuity() -> bool:
 	var run := RUN_SCENE.instantiate() as SurvivalRun
 	run.spawn_interval = 30.0
+	run.resonance_rules = GlobalResonanceRules.new()
+	run.resonance_rules.echo_initial_chance = 1.0
 	_fixture.add_child(run)
+	run.set_physics_process(false)
 	var player := run.get_node("World/Player") as PlayerController
 	var attacks := run.get_node("World/Attacks") as Node3D
 	var skill := player.get_node("OrbitingBlade") as SkillRuntime
+	run.global_resonances.select(GlobalResonanceRules.Kind.ECHO)
 	skill.level = 1
-	var tuning := skill.definition.duplicate() as OrbitingBladeDefinition
-	tuning.cooldown = 0.25
-	tuning.duration = 1.8
-	tuning.blade_count = 2
-	skill.definition = tuning
+	var original := skill.activate(attacks, player.global_position, Vector3.ZERO) as OrbitingBlade
+	await create_timer(0.16).timeout
+	var echo := attacks.get_child(1) as OrbitingBlade if attacks.get_child_count() == 2 else null
+	_expect(original != null and echo != null and is_equal_approx(original.target_radius, 1.0)
+		and original.radius > original.target_radius and is_equal_approx(echo.radius, 2.0),
+		"Echo adds a separate outer layer while the original eases inward")
+	if original == null or echo == null:
+		return false
+	await create_timer(0.26).timeout
+	var inner_start := original.angle
+	var outer_start := echo.angle
 	await _settle_overlaps()
-	var group := attacks.get_child(0) as OrbitingBladeGroup if attacks.get_child_count() else null
-	_expect(group != null, "uptime fixture starts an orbital group")
-	if group == null:
-		return true
-	var inner_start: float = group.get_child(0).rotation.y
-	var outer_start: float = group.get_child(1).rotation.y
-	await _settle_overlaps()
-	var inner_turn := angle_difference(inner_start, group.get_child(0).rotation.y)
-	var outer_turn := angle_difference(outer_start, group.get_child(1).rotation.y)
-	_expect(inner_turn < 0.0 and outer_turn > 0.0 and is_equal_approx(-inner_turn, outer_turn),
-		"adjacent layers rotate clockwise and counterclockwise at equal resolved speed")
+	_expect(is_equal_approx(original.radius, 1.0)
+		and angle_difference(inner_start, original.angle) < 0.0
+		and angle_difference(outer_start, echo.angle) > 0.0, "adjacent layers rotate in opposite directions")
 	var start := player.position
 	Input.action_press(&"move_right")
 	var dodged := player.try_dash(Vector2.ZERO)
-	await create_timer(0.34).timeout
+	await create_timer(0.25).timeout
 	Input.action_release(&"move_right")
-	_expect(dodged and start.distance_to(player.position) > 1.0 and is_instance_valid(group)
-		and group.global_position.is_equal_approx(player.global_position),
-		"the original group follows movement and Dodge")
-	_expect(is_instance_valid(group) and attacks.get_child_count() == 1 and attacks.get_child(0) == group,
-		"a short cooldown cannot start an original while another is active")
-	if not is_instance_valid(group):
-		return true
-	var radial_throughout := true
-	for sample in range(5):
-		for child in group.get_children():
-			var orbiting_blade := child as Node3D
-			var outward := (orbiting_blade.global_position - group.global_position).slide(Vector3.UP)
-			radial_throughout = radial_throughout and orbiting_blade.global_basis.z.is_equal_approx(
-				outward.normalized())
-		await create_timer(0.23).timeout
-	_expect(radial_throughout, "both blade tips point outward through a full orbit")
-
-	var blade := group.get_child(1) as Node3D
-	var collider := blade.get_node("CollisionShape3D") as CollisionShape3D
-	var box := collider.shape as BoxShape3D
-	var edge := blade.get_node("Visuals/Sword") as MeshInstance3D
-	var trail := blade.get_node("Visuals/Trail") as MeshInstance3D
-	_expect(collider.position.is_equal_approx(edge.position)
-		and is_equal_approx(box.size.x, edge.get_aabb().size.x * edge.scale.x)
-		and is_equal_approx(box.size.z, edge.get_aabb().size.z * edge.scale.z),
-		"damage footprint matches the cutting blade on the gameplay plane")
-	_expect(trail.get_aabb().position.x < 0.0 and trail.get_aabb().position.z > 0.7
-		and trail.mesh == group.get_child(0).get_node("Visuals/Trail").mesh
-		and trail.scale.x > 0.0 and group.get_child(0).get_node("Visuals/Trail").scale.x < 0.0,
-		"opposing trails reuse geometry and taper behind each blade")
-	var vortex := blade.get_node("Visuals/Vortex") as MeshInstance3D
-	_expect(vortex.mesh != null and vortex.get_instance_shader_parameter(&"ribbon_count") == 2.0
-		and group.get_child(0).get_node("Visuals/Vortex").mesh == null,
-		"two blades share one decorative two-ribbon vortex")
-	var pose := blade.position
+	_expect(dodged and start.distance_to(player.position) > 1.0
+		and original.global_position.is_equal_approx(player.global_position)
+		and echo.global_position.is_equal_approx(player.global_position), "both layers follow Dodge")
+	var pose := original.hitbox.position
 	var cooldown := skill.attack_cooldown.time_left
 	paused = true
 	await create_timer(0.3).timeout
-	_expect(blade.position.is_equal_approx(pose)
-		and is_equal_approx(skill.attack_cooldown.time_left, cooldown),
-		"pause freezes orbital motion and cooldown")
+	_expect(original.hitbox.position == pose and is_equal_approx(skill.attack_cooldown.time_left, cooldown),
+		"pause freezes motion and cooldown")
 	paused = false
 	var health := player.get_node("HealthComponent") as HealthComponent
 	health.take_damage(health.max_health)
 	await _settle_overlaps()
-	_expect(not is_instance_valid(group) and attacks.get_child_count() == 0 and skill.attack_cooldown.is_stopped(),
-		"death despawns Orbiting Blade and prevents reactivation")
+	_expect(attacks.get_child_count() == 0, "death clears all blades")
 	run.request_restart()
 	await _settle_overlaps()
-	var new_attacks := run.get_node("World/Attacks")
-	_expect(not is_instance_valid(attacks) and new_attacks.get_child_count() == 0,
-		"restart removes old attacks and leaves Orbiting Blade unacquired")
+	_expect(not is_instance_valid(attacks) and run.get_node("World/Player/OrbitingBlade").level == 0,
+		"restart clears blade ownership and acquisition")
 	return true
 
 
@@ -1367,9 +1318,9 @@ func _test_leveling_hud_and_reset() -> bool:
 	if acquire_index < 0 or first_choices.size() != 3:
 		return false
 	_expect(run._reward_buttons[acquire_index].text.contains("Acquire Orbiting Blade")
-		and run._reward_buttons[acquire_index].text.contains("Cooldown after active phase")
+		and run._reward_buttons[acquire_index].text.contains("Cooldown  3")
 		and run._reward_buttons[acquire_index].text.contains("Active duration  3"),
-		"acquisition previews duration and post-activation cooldown separately")
+		"acquisition previews fixed duration and activation cooldown separately")
 	var attacks := run.get_node("World/Attacks")
 	run._unhandled_input(_left_click(Vector2(100, 100)))
 	_expect(not attacks.get_children().any(func(node: Node) -> bool: return node is SlashAttack),
@@ -1413,14 +1364,14 @@ func _test_skill_progression() -> bool:
 		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 30), 1.0 / 1.185)
 		and is_equal_approx(slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 100), 259.0),
 		"Slash adds flat damage, activation rate, size, and travel range and caps at level 50")
-	_expect(orbit_definition.stat_at_level(SkillDefinition.Stat.BLADE_COUNT, 4) == 1.0
-		and orbit_definition.stat_at_level(SkillDefinition.Stat.BLADE_COUNT, 5) == 2.0
-		and orbit_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 50) == 5.0
+	_expect(not orbit_definition.supports_stat(SkillDefinition.Stat.BLADE_COUNT)
+		and orbit_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 1) == 3.0
+		and orbit_definition.stat_at_level(SkillDefinition.Stat.COOLDOWN, 50) == 3.0
 		and orbit_definition.stat_at_level(SkillDefinition.Stat.DURATION, 50) == 3.0
 		and orbit_definition.stat_at_level(SkillDefinition.Stat.ORBIT_RADIUS, 50) == 2.0
 		and is_equal_approx(orbit_definition.stat_at_level(SkillDefinition.Stat.ROTATION_SPEED, 50), 3.45)
 		and orbit_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, 50) == 211.0,
-		"Orbiting Blade adds discrete blades and flat rotation and damage with fixed timing and radius")
+		"Orbiting Blade preserves flat rotation and damage with fixed timing and no blade-count progression")
 	var gains_are_flat := true
 	for next_level in range(2, 51):
 		var slash_gain := slash_definition.stat_at_level(SkillDefinition.Stat.DAMAGE, next_level) - (
@@ -1514,28 +1465,28 @@ func _test_advanced_orbiting_blade() -> bool:
 	var orbit := player.get_node("OrbitingBlade") as SkillRuntime
 	var attacks := run.get_node("World/Attacks") as Node3D
 	var target := _add_health(500.0)
-	_add_hurtbox(target, player.global_position + Vector3(0, 0, 2.0), ENEMY_HURTBOX_LAYER)
+	_add_hurtbox(target, player.global_position + Vector3.BACK * 2.0, ENEMY_HURTBOX_LAYER)
 	orbit.level = 20
 	await create_timer(0.14).timeout
-	var group := attacks.get_child(0) as OrbitingBladeGroup if attacks.get_child_count() else null
-	_expect(group != null and group.get_child_count() == 4 and target.current_health == 409.0
-		and orbit.attack_cooldown.is_stopped(),
-		"level 20 applies four blades and 91 damage before the cooldown starts")
-	if group == null:
-		return true
-	await create_timer(0.5).timeout
-	_expect(is_instance_valid(group) and attacks.get_child_count() == 2
-		and orbit.attack_cooldown.is_stopped() and orbit.original_activations == 1,
-		"Echo overlaps the original without consuming a cooldown or creating a new original")
-	await create_timer(2.48).timeout
-	_expect(not is_instance_valid(group) and attacks.get_child_count() == 1
-		and is_equal_approx(orbit.attack_cooldown.wait_time, 5.0 / 1.20),
-		"the fixed three-second original starts the Haste-adjusted cooldown while Echo stays active")
-	var time_left := orbit.attack_cooldown.time_left
+	var first := attacks.get_child(0) as OrbitingBlade if attacks.get_child_count() == 1 else null
+	_expect(first != null and target.current_health == 409.0
+		and is_equal_approx(orbit.attack_cooldown.wait_time, 3.0 / 1.20),
+		"level 20 launches one blade for 91 damage and Haste shortens cooldown")
+	if first == null:
+		return false
+	await create_timer(2.55).timeout
+	_expect(is_instance_valid(first) and orbit.original_activations == 2 and attacks.get_child_count() == 3,
+		"Haste launches another original while the first and its Echo remain active")
+	var first_echo := attacks.get_child(1) as OrbitingBlade if attacks.get_child_count() >= 2 else null
+	var echo_direction := first_echo.target_direction if first_echo != null else 0.0
+	await create_timer(0.44).timeout
+	_expect(not is_instance_valid(first) and orbit.original_activations == 2
+		and is_equal_approx(orbit.attack_cooldown.wait_time, 2.5),
+		"the original expires at three active seconds without changing the cooldown")
+	_expect(is_instance_valid(first_echo) and first_echo.target_direction == echo_direction,
+		"removing the innermost blade preserves the surviving Echo's spin direction")
 	await create_timer(0.55).timeout
-	_expect(attacks.get_child_count() == 0 and orbit.original_activations == 1
-		and orbit.attack_cooldown.time_left < time_left - 0.30,
-		"Echo expires independently without resetting or extending the cooldown")
+	_expect(attacks.get_child_count() == 2 and orbit.original_activations == 2, "each Echo expires independently")
 	return true
 
 
@@ -1571,33 +1522,33 @@ func _test_global_resonances() -> bool:
 	var opposite_target := _add_health(100.0)
 	_add_hurtbox(near_target, player.global_position + Vector3.BACK, ENEMY_HURTBOX_LAYER)
 	_add_hurtbox(opposite_target, player.global_position + Vector3.RIGHT, ENEMY_HURTBOX_LAYER)
-	var orbit_group := orbit.activate(attacks, player.global_position, Vector3.ZERO) as OrbitingBladeGroup
+	var orbit_group := orbit.activate(attacks, player.global_position, Vector3.ZERO) as OrbitingBlade
 	_expect(wave != null and wave.damage == 28.5 and wave.get_meta(&"empowered")
 		and is_equal_approx(wave.outer_radius, 1.24 * 1.02 * 1.25)
 		and is_equal_approx(wave.max_travel_distance, 1.44 * 1.03 * 1.25) and slash.original_activations == 3,
 		"Power multiplies the flat damage and Expansion multiplies the level-adjusted Slash area and range")
 	_expect(orbit_group != null and orbit.original_activations == 1 and orbit_group._damage == 15.0
-		and is_equal_approx(orbit_group._radius, 2.5),
+		and is_equal_approx(orbit_group.radius, 2.5),
 		"newly acquired Orbiting Blade inherits Expansion and keeps its own Power counter")
 	if orbit_group != null:
-		var visual := orbit_group.get_child(0).get_node("Visuals")
-		_expect(visual.get_node("Vortex").mesh == null
+		var visual := orbit_group.get_node("HitboxComponent/Visuals")
+		_expect(visual.get_node("Vortex").visible
 			and is_equal_approx(visual.get_node("Trail").get_instance_shader_parameter(&"trail_span"), 0.42),
-			"a single blade uses a short wake without extra ribbons")
+			"a single expanded blade uses a short wake and subtle coverage ribbons")
 	await _settle_overlaps()
 	_expect(near_target.current_health == 85.0 and opposite_target.current_health == 100.0,
 		"expanded radial strip damages inside the orbit without becoming an aura")
 	await create_timer(0.16).timeout
 	var echo_count := 0
 	var empowered_echo := false
-	var echoed_group: OrbitingBladeGroup
+	var echoed_group: OrbitingBlade
 	for attack in attacks.get_children():
 		if attack.get_meta(&"echoed", false):
 			echo_count += 1
 			if attack is SlashAttack and attack.damage == 28.5:
 				empowered_echo = attack.global_basis.z.is_equal_approx(Vector3.FORWARD) \
 					and is_equal_approx(attack.max_travel_distance, wave.max_travel_distance)
-			if attack is OrbitingBladeGroup:
+			if attack is OrbitingBlade:
 				echoed_group = attack
 	_expect(echo_count == 4 and empowered_echo and echoed_group != null and echoed_group != orbit_group
 		and slash.original_activations == 3 and orbit.original_activations == 1,
@@ -1608,8 +1559,8 @@ func _test_global_resonances() -> bool:
 	slash.attack_cooldown.stop()
 	slash.activate(attacks, player.global_position, Vector3.BACK)
 	_expect(is_equal_approx(slash.attack_cooldown.wait_time, 1.0 / (0.765 * 1.20))
-		and orbit.attack_cooldown.is_stopped(),
-		"Haste reduces the activation-based Slash cooldown while Orbiting Blade is still active")
+		and not orbit.attack_cooldown.is_stopped(),
+		"each skill owns its activation-based cooldown")
 	return true
 
 
@@ -1677,11 +1628,11 @@ func _test_maximum_resonance_build() -> bool:
 	slash.original_activations = 2
 	orbit.original_activations = 2
 	var wave := slash.activate(attacks, player.global_position, Vector3.FORWARD) as SlashAttack
-	var group := orbit.activate(attacks, player.global_position, Vector3.ZERO) as OrbitingBladeGroup
+	var group := orbit.activate(attacks, player.global_position, Vector3.ZERO) as OrbitingBlade
 	if wave == null or group == null:
 		return false
 	var mesh := (wave.get_node("Visuals/SlashMesh") as MeshInstance3D).mesh as PlaneMesh
-	var blade := group.get_child(group.get_child_count() - 1) as HitboxComponent
+	var blade := group.hitbox
 	var radial := blade.get_node("CollisionShape3D") as CollisionShape3D
 	var box := radial.shape as BoxShape3D
 	var energy_sword := blade.get_node("Visuals/Sword") as MeshInstance3D
@@ -1691,52 +1642,35 @@ func _test_maximum_resonance_build() -> bool:
 		and is_equal_approx(mesh.size.x, wave.outer_radius * 2.0)
 		and is_equal_approx(slash.attack_cooldown.wait_time, 1.0 / (1.485 * 11.1)),
 		"Power, Expansion and Haste apply together to the real Slash without losing visual coverage")
-	_expect(group.get_child_count() == 10 and is_equal_approx(group._damage, 211.0 * 11.4)
-		and is_equal_approx(group._remaining, 3.0) and orbit.attack_cooldown.is_stopped()
-		and is_equal_approx(group._radius + radial.position.z - box.size.z * 0.5, 0.0)
-		and is_equal_approx(group._radius + radial.position.z + box.size.z * 0.5, 2.0 * 11.15 + 0.585)
-		and is_equal_approx(box.size.x, 0.19 * 11.15)
-		and energy_sword.position.is_equal_approx(radial.position)
-		and is_equal_approx(energy_sword.scale.z, box.size.z)
-		and is_equal_approx(energy_sword.scale.x, box.size.x)
+	_expect(group.get_child_count() == 1 and is_equal_approx(group._damage, 211.0 * 11.4)
+		and is_equal_approx(group._remaining, 3.0) and is_equal_approx(orbit.attack_cooldown.wait_time, 3.0 / 11.1)
+		and is_zero_approx(group.radius + radial.position.z - box.size.z * 0.5)
+		and is_equal_approx(group.radius + radial.position.z + box.size.z * 0.5, 2.0 * 11.15 + 0.585)
+		and is_equal_approx(energy_sword.scale.z, 0.79)
+		and is_equal_approx(energy_sword.scale.x, 0.19)
 		and energy_sword.get_instance_shader_parameter(&"energy_color") == Color("#ffc468"),
-		"max Expansion aligns the empowered sword with the inner sweep and preserves its outer edge and timing")
-	_expect(vortex.mesh != null and vortex.get_instance_shader_parameter(&"ribbon_count") == 3.0
-		and is_equal_approx(absf(vortex.scale.x), group._radius + 0.585)
-		and is_zero_approx(vortex.get_instance_shader_parameter(&"inner_ratio")),
-		"advanced blades share a three-ribbon vortex bounded by the resolved sweep")
-	var previous_radius := 0.0
-	var ordered := true
-	for child in group.get_children():
-		var layer := child as HitboxComponent
-		var layer_radius := layer.position.slide(Vector3.UP).length()
-		var collider := layer.get_node("CollisionShape3D") as CollisionShape3D
-		var layer_box := collider.shape as BoxShape3D
-		ordered = ordered and layer_radius > previous_radius and (
-			is_equal_approx(layer_radius + collider.position.z - layer_box.size.z * 0.5, 0.0)
-			and layer_radius + collider.position.z + layer_box.size.z * 0.5 <= group._radius + 0.586)
-		previous_radius = layer_radius
-	_expect(ordered and is_equal_approx(group.get_child(0).position.slide(Vector3.UP).length(), group._radius * 0.5)
-		and is_equal_approx(previous_radius, group._radius),
-		"ten distinct expanded layers each sweep inward and none exceeds the preserved outer boundary")
+		"max Expansion preserves the radial hit sweep and empowered color without resizing the sword")
+	_expect(vortex.mesh != null and is_equal_approx(absf(vortex.scale.x), group.radius + 0.585),
+		"decorative sweep stays within the resolved outer boundary")
 	paused = true
 	await create_timer(0.2).timeout
 	_expect(attacks.get_child_count() == 2, "pending high-level Echo activations freeze during pause")
 	paused = false
 	await create_timer(0.3).timeout
 	var echoed_wave: SlashAttack
-	var echoed_orbit: OrbitingBladeGroup
+	var echoed_orbit: OrbitingBlade
 	for attack in attacks.get_children():
 		if attack.get_meta(&"echoed", false):
 			if attack is SlashAttack:
 				echoed_wave = attack
-			elif attack is OrbitingBladeGroup:
+			elif attack is OrbitingBlade:
 				echoed_orbit = attack
 	_expect(attacks.get_child_count() == 4 and echoed_wave != null and echoed_orbit != null
 		and is_equal_approx(echoed_wave.damage, wave.damage)
 		and is_equal_approx(echoed_wave.max_travel_distance, wave.max_travel_distance)
-		and echoed_orbit.get_child_count() == 10 and is_equal_approx(echoed_orbit._damage, group._damage)
-		and absf(angle_difference(group.outer_angle(), echoed_orbit.outer_angle())) > 0.3
+		and echoed_orbit.get_child_count() == 1 and is_equal_approx(echoed_orbit._damage, group._damage)
+		and is_equal_approx(group.target_radius, group.max_radius * 0.5)
+		and is_equal_approx(echoed_orbit.target_radius, echoed_orbit.max_radius)
 		and slash.original_activations == 3 and orbit.original_activations == 3,
 		"guaranteed Echo duplicates both empowered attacks once without incrementing Power")
 	slash.activate(attacks, player.global_position, Vector3.BACK)
@@ -1862,7 +1796,7 @@ func _test_reaping_axes_activation() -> bool:
 		"Echo repeats the complete fan and captured heading without changing Power count")
 	await create_timer(0.18).timeout
 	_expect(skill.original_activations > 3 and is_instance_valid(axes[0])
-		and player.slash_skill.original_activations == 1 and orbit.original_activations == 1,
+		and player.slash_skill.original_activations == 1 and orbit.original_activations > 1,
 		"all three skills operate independently and axes relaunch before old axes return")
 	var health := player.get_node("HealthComponent") as HealthComponent
 	health.take_damage(health.max_health)

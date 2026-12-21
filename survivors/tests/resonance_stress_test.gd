@@ -69,7 +69,7 @@ func _measure(stage: Vector2i) -> bool:
 		var axes_in_flight := 0
 		for attack in attacks.get_children():
 			waves += int(attack is SlashAttack)
-			groups += int(attack is OrbitingBladeGroup)
+			groups += int(attack is OrbitingBlade)
 			fireballs += int(attack is EnemyFireball)
 			axes_in_flight += int(attack is ReapingAxe)
 		peak_waves = maxi(peak_waves, waves)
@@ -79,7 +79,7 @@ func _measure(stage: Vector2i) -> bool:
 
 	samples.sort()
 	var originals := player.slash_skill.original_activations - original_start
-	print("%d enemies · p95 %.2f ms · peak %.2f ms · %d Slash, %d orbital groups, %d axes, %d fireballs · %.2f original Slash/s" % [
+	print("%d enemies · p95 %.2f ms · peak %.2f ms · %d Slash, %d orbital blades, %d axes, %d fireballs · %.2f original Slash/s" % [
 		enemies.get_child_count(), samples[ceili(samples.size() * 0.95) - 1], samples[-1],
 		peak_waves, peak_groups, peak_axes, peak_fireballs, originals * 60.0 / SAMPLE_TICKS,
 	])

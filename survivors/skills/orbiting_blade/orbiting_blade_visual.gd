@@ -3,9 +3,19 @@ extends Node3D
 static var _wake_mesh: ImmediateMesh
 static var _vortex_mesh: ImmediateMesh
 
+var _outer_edge: float
+var _trail_color: Color
+var _radius: float = -1.0
+var _direction: float
+var _empowered: bool
+var _echoed: bool
+
 
 func configure(radius: float, width: float, inner_edge: float, outer_edge: float,
-		empowered: bool, echoed: bool, blade_count: int, leads_group: bool, direction: float) -> void:
+		empowered: bool, echoed: bool) -> void:
+	_outer_edge = outer_edge
+	_empowered = empowered
+	_echoed = echoed
 	var sword := $Sword as MeshInstance3D
 	sword.position.z = (inner_edge + outer_edge) * 0.5
 	sword.scale = Vector3(width, 1.0, outer_edge - inner_edge)
@@ -19,28 +29,40 @@ func configure(radius: float, width: float, inner_edge: float, outer_edge: float
 	if _wake_mesh == null:
 		_wake_mesh = _create_wake()
 	trail.mesh = _wake_mesh
-	var outer_radius := radius + outer_edge
-	trail.position.z = -radius
-	trail.scale = Vector3(outer_radius * direction, 1.0, outer_radius)
 	trail.set_instance_shader_parameter(&"is_trail", true)
-	var trail_color := Color("#b69aff") if echoed else color
-	trail.set_instance_shader_parameter(&"energy_color", trail_color)
+	_trail_color = Color("#b69aff") if echoed else color
+	trail.set_instance_shader_parameter(&"energy_color", _trail_color)
+	follow_orbit(radius, -1.0)
+
+
+func set_layer(blade_count: int, show_coverage: bool) -> void:
+	var trail := $Trail as MeshInstance3D
 	trail.set_instance_shader_parameter(&"trail_span", clampf(0.42 + (blade_count - 1) * 0.08, 0.42, 1.0))
 	trail.set_instance_shader_parameter(&"gain", 0.73 if blade_count >= 6 else 1.0)
 
 	var vortex := $Vortex as MeshInstance3D
-	if not leads_group or blade_count < 2:
+	if not show_coverage:
+		vortex.hide()
 		return
 	if _vortex_mesh == null:
 		_vortex_mesh = _create_vortex()
 	vortex.mesh = _vortex_mesh
-	vortex.position.z = -radius
-	vortex.scale = Vector3(outer_radius * direction, 1.0, outer_radius)
-	vortex.set_instance_shader_parameter(&"inner_ratio", clampf((radius + inner_edge) / outer_radius, 0.0, 1.0))
+	vortex.show()
 	vortex.set_instance_shader_parameter(&"blade_count", float(blade_count))
 	vortex.set_instance_shader_parameter(&"ribbon_count", 3.0 if blade_count >= 6 else 2.0)
-	vortex.set_instance_shader_parameter(&"energy_color", trail_color)
-	vortex.set_instance_shader_parameter(&"intensity", 0.72 if echoed else (1.15 if empowered else 1.0))
+	vortex.set_instance_shader_parameter(&"energy_color", _trail_color)
+	vortex.set_instance_shader_parameter(&"intensity", 0.56 if _echoed else (0.88 if _empowered else 0.72))
+
+
+func follow_orbit(radius: float, direction: float) -> void:
+	if is_equal_approx(radius, _radius) and direction == _direction:
+		return
+	_radius = radius
+	_direction = direction
+	var outer_radius := radius + _outer_edge
+	for mesh in [$Trail, $Vortex]:
+		mesh.position.z = -radius
+		mesh.scale = Vector3(outer_radius * direction, 1.0, outer_radius)
 
 
 static func _create_wake() -> ImmediateMesh:

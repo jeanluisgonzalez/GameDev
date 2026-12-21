@@ -32,7 +32,7 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 - WP-05.2 adds Aether absorption. A defeated skeleton releases one orb worth one Aether. Orbs wait at the death location and follow once the player comes within 2 meters. Provisional attraction speed is 8 meters per second, with absorption within 0.3 meters. Aether and uncollected orbs reset on restart.
 - WP-05.3 starts the character at level 1 and caps character level at 100. The next level initially costs 9 Aether, then requirements grow by a factor of 1.085 per level before rounding up. A configurable multiplier supports accelerated playtests. Excess Aether carries forward, and one absorption can grant multiple levels. The pacing target is fast early progression and several hours to reach the cap. Exact pacing is open.
 - Each gained character level grants one acquisition or one skill level. The run pauses for up to three distinct eligible choices and resumes once the queue or catalog is exhausted. Slash, Orbiting Blade, and Reaping Axes can all be equipped in one run. Character leveling continues up to 100 when skill rewards run out. Restart restores Slash at level 1 and clears acquired skills.
-- **Orbiting Blade** becomes available through a level-up reward. It is weapon-independent, activates automatically, and follows the player through movement and Dodge. Level 1 starts with one blade, 15 damage, a 2-meter radius, and one revolution per second. Each level adds 4 damage and 0.05 revolutions per second. Extra blades unlock at levels 5, 10, 20, 25, 30, 35, 40, 45, and 50. Each blade occupies a separate concentric orbit. A single blade uses the outer orbit. Multiple blades are evenly spaced from half the resolved radius to the outer orbit by default. The innermost blade turns clockwise and adjacent layers alternate direction at equal speed. The active phase lasts 3 seconds and the base cooldown is 5 seconds after that phase at every level. Haste shortens cooldown and Expansion increases radius and layer spacing. Hits on the same target are separated by 0.5 seconds per group.
+- **Orbiting Blade** becomes available through a level-up reward. It is weapon-independent and summons one blade per automatic activation. At level 1 it deals 15 damage, has a 2-meter orbital radius, and rotates once per second. Each level adds 4 damage and 0.05 revolutions per second. Cooldown starts at summon and lasts 3 seconds before Haste. Each blade lasts 3 seconds and keeps a 0.5-second per-target hit interval. Simultaneous blades follow the player on concentric layers and ease into new positions as others appear or expire. Adjacent layers alternate rotation. A fresh orbit starts clockwise, and surviving blades keep their direction where possible as layers change.
 - **Reaping Axes** replaces the proposed Aether Spear. It automatically aims at the nearest living enemy when ready and starts its 2.5-second cooldown only on a launch. Each axe pierces outward and then returns toward the player's current position, with one hit per enemy on each leg. At level 1 it deals 30 damage, travels 4 meters at 10 m/s, returns at 12 m/s, and spins at 3 rev/s. Each level adds 10 damage, 0.25 meters of range, and 0.25 m/s to each travel speed. Fan counts are 1 at levels 1–9, 2 at 10, 3 at 20, 4 at 30, and 6 at 50. The provisional fan spread is 50°, and axes have a 25-second lifetime limit.
 - Skills cap at level 50. Their configurable flat gains provide steady improvement, and global Resonances add percentage bonuses and mechanics that drive larger changes in power.
 
@@ -40,14 +40,14 @@ The WP-04 playtest passed all functional checks. The project owner found movemen
 
 These values show the skills before Resonances. Orbiting Blade radius, duration, and cooldown are fixed across levels.
 
-| Skill level | Slash damage | Slash activations/s | Slash cooldown | Orbiting Blade damage | Blades | Orbit rev/s |
-|---|---|---|---|---|---|---|
-| 1 | 14 | 0.750 | 1.33 s | 15 | 1 | 1.00 |
-| 5 | 34 | 0.810 | 1.23 s | 31 | 2 | 1.20 |
-| 10 | 59 | 0.885 | 1.13 s | 51 | 3 | 1.45 |
-| 20 | 109 | 1.035 | 0.97 s | 91 | 4 | 1.95 |
-| 30 | 159 | 1.185 | 0.84 s | 131 | 6 | 2.45 |
-| 50 | 259 | 1.485 | 0.67 s | 211 | 10 | 3.45 |
+| Skill level | Slash damage | Slash activations/s | Slash cooldown | Orbiting Blade damage | Orbit rev/s |
+|---|---|---|---|---|---|
+| 1 | 14 | 0.750 | 1.33 s | 15 | 1.00 |
+| 5 | 34 | 0.810 | 1.23 s | 31 | 1.20 |
+| 10 | 59 | 0.885 | 1.13 s | 51 | 1.45 |
+| 20 | 109 | 1.035 | 0.97 s | 91 | 1.95 |
+| 30 | 159 | 1.185 | 0.84 s | 131 | 2.45 |
+| 50 | 259 | 1.485 | 0.67 s | 211 | 3.45 |
 
 The repository's experimental Aether requirement multiplier is 1.0. Lower it in the run's Level Curve for accelerated playtesting.
 
@@ -55,10 +55,10 @@ The repository's experimental Aether requirement multiplier is 1.0. Lower it in 
 
 - Skeleton Minions have a 1% chance to drop a violet Resonance crystal. Mages have a temporary 100% chance to accelerate playtesting. Both still drop one Aether. Collecting a crystal offers up to three choices. The experimental setup allows every Resonance to be equipped simultaneously and leveled separately to 100 in one run. The optional acquisition limit and each level cap are configurable. Character level-ups continue to grant skills and skill levels.
 - **Power** empowers every third original activation of each skill. Its damage multiplier starts at ×1.5 and gains 0.1 per level up to ×11.4 at level 100.
-- **Expansion** multiplies Slash dimensions and travel range, Orbiting Blade radius, and Reaping Axes dimensions and outbound range after skill levels resolve. Its bonus starts at +25% and gains 10 percentage points per level up to +1,015% at level 100. Orbiting Blade's curved cyan-white spectral blades extend inward and widen with the radial sweep. The outer edge remains the resolved orbital radius plus the original blade tip offset regardless of blade count. Each blade leaves a wake behind its direction of rotation. Multiple blades add decorative ribbons that leave the interior transparent. Power brightens the blades with gold, and Echo starts an independent group with offset angles and violet trails.
-- **Haste** starts at +20% activation frequency and gains 10 percentage points per level up to +1,010% at level 100. For Orbiting Blade it affects only the cooldown after the 3-second active phase.
+- **Expansion** multiplies Slash dimensions and travel range, Orbiting Blade radius and layer spacing, and Reaping Axes dimensions and outbound range after skill levels resolve. Its bonus starts at +25% and gains 10 percentage points per level up to +1,015% at level 100. Orbiting Blade retains its radial damage sweep, marked by translucent orbital ribbons. The spectral blades stay at their original dimensions and leave curved wakes in their own directions of rotation. Power brightens empowered blades with gold, and Echo starts one offset blade with a violet trail.
+- **Haste** starts at +20% activation frequency and gains 10 percentage points per level up to +1,010% at level 100. For Orbiting Blade it shortens the summon cooldown and leaves individual blade lifetimes unchanged.
 - **Echo** has a 20% repeat chance at level 1 and gains five percentage points per level through level 10, where it reaches 65%. It then rises linearly to 100% at level 100. A repeat occurs after 0.12 seconds and inherits the original resolved stats, count and Power bonus. Each repeat leaves the normal cooldown and Power counter alone and cannot roll its own Echo.
-- Echo can overlap the original Orbiting Blade group and each group tracks hits independently. The original group alone controls when the next normal activation becomes available. The provisional technical ceiling is 24 simultaneous groups per runtime.
+- Echo blades have their own lifetime, layer, and hit tracking. The provisional technical ceiling is 24 simultaneous blades per runtime.
 
 ## Character and build overview
 
